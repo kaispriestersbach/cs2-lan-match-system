@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Match History - CS2 LAN Match System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --dark-bg: #1a1a2e;
+            --darker-bg: #0f0f1a;
+            --card-bg: #16213e;
+            --team1-color: #3b82f6;
+            --team2-color: #ef4444;
+            --accent: #e94560;
+            --success: #51cf66;
+            --warning: #ffd43b;
+            --text-primary: #ffffff;
+            --text-secondary: rgba(255, 255, 255, 0.7);
+            --text-muted: rgba(255, 255, 255, 0.4);
+            --border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            background: var(--dark-bg);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--text-primary);
+            margin: 0;
+        }
+
+        /* Navbar */
+        .navbar {
+            background: var(--card-bg);
+            border-bottom: 1px solid var(--border-color);
+            padding: 15px 20px;
+        }
+
+        .navbar-brand {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .nav-link {
+            color: var(--text-secondary);
+            text-decoration: none;
+            padding: 8px 15px;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Container */
+        .history-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+
+        /* Header */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .page-header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* Stats Summary */
+        .stats-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stat-box {
+            background: var(--card-bg);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .stat-box h3 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin: 0 0 5px 0;
+            color: var(--accent);
+        }
+
+        .stat-box p {
+            margin: 0;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        /* Filters */
+        .filters {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .filter-group label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .filter-group select,
+        .filter-group input {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+
+        .filter-group select:focus,
+        .filter-group input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .btn-filter {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .btn-filter:hover {
+            opacity: 0.9;
+        }
+
+        /* Match List */
+        .match-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .match-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            overflow: hidden;
+            transition: transform 0.2s;
+        }
+
+        .match-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .match-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.03);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .match-id {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .match-date {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .match-card-body {
+            padding: 20px;
+        }
+
+        .match-score-row {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .team-block {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .team-block.team1 {
+            justify-content: flex-end;
+            text-align: right;
+        }
+
+        .team-block.team2 {
+            justify-content: flex-start;
+        }
+
+        .team-info h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin: 0 0 3px 0;
+        }
+
+        .team-info .captain {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .team-result {
+            padding: 5px 12px;
+            border-radius: 5px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .team-result.win {
+            background: rgba(81, 207, 102, 0.2);
+            color: var(--success);
+        }
+
+        .team-result.loss {
+            background: rgba(233, 69, 96, 0.2);
+            color: var(--accent);
+        }
+
+        .score-center {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .score {
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+
+        .score.team1 { color: var(--team1-color); }
+        .score.team2 { color: var(--team2-color); }
+
+        .score-divider {
+            font-size: 1.5rem;
+            color: var(--text-muted);
+        }
+
+        .match-card-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            border-top: 1px solid var(--border-color);
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .match-meta {
+            display: flex;
+            gap: 20px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .match-meta span {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-details {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .btn-details:hover {
+            background: var(--accent);
+            color: white;
+        }
+
+        /* Pagination */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-top: 30px;
+        }
+
+        .pagination button {
+            background: var(--card-bg);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            padding: 10px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .pagination button:hover:not(:disabled) {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .pagination .page-info {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px;
+            color: var(--text-muted);
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+
+        /* Player History Badge */
+        .player-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 0.75rem;
+            margin-left: 10px;
+        }
+
+        .player-badge.win {
+            background: rgba(81, 207, 102, 0.2);
+            color: var(--success);
+        }
+
+        .player-badge.loss {
+            background: rgba(233, 69, 96, 0.2);
+            color: var(--accent);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .match-score-row {
+                grid-template-columns: 1fr;
+                gap: 15px;
+                text-align: center;
+            }
+
+            .team-block {
+                justify-content: center !important;
+                text-align: center !important;
+            }
+
+            .score-center {
+                justify-content: center;
+            }
+
+            .filters {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .filter-group {
+                width: 100%;
+            }
+
+            .filter-group select,
+            .filter-group input {
+                flex: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="d-flex justify-content-between align-items-center w-100" style="max-width: 1400px; margin: 0 auto;">
+            <a href="/dashboard" class="navbar-brand">
+                <i class="fas fa-gamepad"></i>
+                CS2 LAN Match System
+            </a>
+            <div class="nav-links">
+                <a href="/dashboard" class="nav-link"><i class="fas fa-chart-line me-1"></i> Dashboard</a>
+                <a href="/lobby" class="nav-link"><i class="fas fa-users me-1"></i> Lobby</a>
+                <a href="/leaderboard" class="nav-link"><i class="fas fa-trophy me-1"></i> Leaderboard</a>
+                <a href="/history" class="nav-link active"><i class="fas fa-history me-1"></i> History</a>
+                <% if (isAdmin) { %>
+                <a href="/admin" class="nav-link"><i class="fas fa-cog me-1"></i> Admin</a>
+                <% } %>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="history-container">
+        <!-- Header -->
+        <div class="page-header">
+            <h1>
+                <i class="fas fa-history"></i>
+                Match History
+                <% if (filterPlayer) { %>
+                <span class="player-badge <%= playerStats.winrate >= 50 ? 'win' : 'loss' %>">
+                    <%= filterPlayer.nickname %> - <%= playerStats.wins %>W / <%= playerStats.losses %>L
+                </span>
+                <% } %>
+            </h1>
+        </div>
+
+        <!-- Stats Summary -->
+        <div class="stats-summary">
+            <div class="stat-box">
+                <h3><%= totalStats.totalMatches %></h3>
+                <p>Matches gespielt</p>
+            </div>
+            <div class="stat-box">
+                <h3><%= totalStats.totalRounds %></h3>
+                <p>Runden gespielt</p>
+            </div>
+            <div class="stat-box">
+                <h3><%= totalStats.avgRoundsPerMatch %></h3>
+                <p>Ø Runden/Match</p>
+            </div>
+            <div class="stat-box">
+                <h3><%= totalStats.mostPlayedMap || '-' %></h3>
+                <p>Beliebteste Map</p>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <form class="filters" method="GET" action="/history">
+            <div class="filter-group">
+                <label>Map:</label>
+                <select name="map">
+                    <option value="">Alle Maps</option>
+                    <% maps.forEach(m => { %>
+                    <option value="<%= m.map %>" <%= filterMap === m.map ? 'selected' : '' %>><%= m.map %></option>
+                    <% }); %>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Spieler:</label>
+                <select name="player">
+                    <option value="">Alle Spieler</option>
+                    <% allPlayers.forEach(p => { %>
+                    <option value="<%= p.steam_id %>" <%= filterPlayerId === p.steam_id ? 'selected' : '' %>><%= p.nickname %></option>
+                    <% }); %>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Zeitraum:</label>
+                <select name="period">
+                    <option value="">Alle Zeit</option>
+                    <option value="today" <%= filterPeriod === 'today' ? 'selected' : '' %>>Heute</option>
+                    <option value="week" <%= filterPeriod === 'week' ? 'selected' : '' %>>Diese Woche</option>
+                    <option value="month" <%= filterPeriod === 'month' ? 'selected' : '' %>>Dieser Monat</option>
+                </select>
+            </div>
+            <button type="submit" class="btn-filter">
+                <i class="fas fa-filter me-1"></i> Filtern
+            </button>
+        </form>
+
+        <!-- Match List -->
+        <% if (matches.length > 0) { %>
+        <div class="match-list">
+            <% matches.forEach(match => { 
+                const team1Won = match.team1_score > match.team2_score;
+                const team2Won = match.team2_score > match.team1_score;
+            %>
+            <div class="match-card">
+                <div class="match-card-header">
+                    <span class="match-id">Match #<%= match.id %></span>
+                    <span class="match-date">
+                        <i class="fas fa-calendar me-1"></i>
+                        <%= new Date(match.finished_at || match.created_at).toLocaleDateString('de-DE', { 
+                            day: '2-digit', month: '2-digit', year: 'numeric', 
+                            hour: '2-digit', minute: '2-digit' 
+                        }) %>
+                    </span>
+                </div>
+
+                <div class="match-card-body">
+                    <div class="match-score-row">
+                        <div class="team-block team1">
+                            <div class="team-info">
+                                <h3><%= match.team1_name %></h3>
+                                <span class="captain"><%= match.team1_captain_nickname || 'Unknown' %></span>
+                            </div>
+                            <% if (team1Won) { %>
+                            <span class="team-result win">SIEG</span>
+                            <% } else if (team2Won) { %>
+                            <span class="team-result loss">NIEDERLAGE</span>
+                            <% } %>
+                        </div>
+
+                        <div class="score-center">
+                            <span class="score team1"><%= match.team1_score %></span>
+                            <span class="score-divider">:</span>
+                            <span class="score team2"><%= match.team2_score %></span>
+                        </div>
+
+                        <div class="team-block team2">
+                            <% if (team2Won) { %>
+                            <span class="team-result win">SIEG</span>
+                            <% } else if (team1Won) { %>
+                            <span class="team-result loss">NIEDERLAGE</span>
+                            <% } %>
+                            <div class="team-info">
+                                <h3><%= match.team2_name %></h3>
+                                <span class="captain"><%= match.team2_captain_nickname || 'Unknown' %></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="match-card-footer">
+                    <div class="match-meta">
+                        <span><i class="fas fa-map"></i> <%= match.map || 'Unknown' %></span>
+                        <span><i class="fas fa-clock"></i> <%= match.duration || '-' %></span>
+                        <span><i class="fas fa-layer-group"></i> <%= (match.team1_score || 0) + (match.team2_score || 0) %> Runden</span>
+                    </div>
+                    <a href="/match/<%= match.id %>/result" class="btn-details">
+                        <i class="fas fa-chart-bar me-1"></i> Details
+                    </a>
+                </div>
+            </div>
+            <% }); %>
+        </div>
+
+        <!-- Pagination -->
+        <% if (totalPages > 1) { %>
+        <div class="pagination">
+            <button onclick="changePage(<%= currentPage - 1 %>)" <%= currentPage <= 1 ? 'disabled' : '' %>>
+                <i class="fas fa-chevron-left"></i> Zurück
+            </button>
+            <span class="page-info">Seite <%= currentPage %> von <%= totalPages %></span>
+            <button onclick="changePage(<%= currentPage + 1 %>)" <%= currentPage >= totalPages ? 'disabled' : '' %>>
+                Weiter <i class="fas fa-chevron-right"></i>
+            </button>
+        </div>
+        <% } %>
+
+        <% } else { %>
+        <div class="empty-state">
+            <i class="fas fa-history"></i>
+            <p>Keine Matches gefunden</p>
+        </div>
+        <% } %>
+    </div>
+
+    <script>
+        function changePage(page) {
+            const url = new URL(window.location);
+            url.searchParams.set('page', page);
+            window.location.href = url.toString();
+        }
+    </script>
+</body>
+</html>

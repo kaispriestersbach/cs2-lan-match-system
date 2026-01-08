@@ -1,0 +1,172 @@
+<!-- Admin Dashboard -->
+<div class="page-header">
+    <h1><i class="fas fa-tachometer-alt me-2"></i>Dashboard</h1>
+    <span class="badge badge-success"><%= user.username %></span>
+</div>
+
+<!-- Stats Row -->
+<div class="stats-row">
+    <div class="stat-card">
+        <div class="stat-icon blue"><i class="fas fa-users"></i></div>
+        <div class="stat-info">
+            <h3><%= stats.totalPlayers %></h3>
+            <p>Spieler gesamt</p>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon green"><i class="fas fa-user-check"></i></div>
+        <div class="stat-info">
+            <h3><%= stats.onlinePlayers %></h3>
+            <p>Online</p>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon yellow"><i class="fas fa-gamepad"></i></div>
+        <div class="stat-info">
+            <h3><%= stats.totalMatches %></h3>
+            <p>Matches gesamt</p>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon red"><i class="fas fa-server"></i></div>
+        <div class="stat-info">
+            <h3><%= stats.onlineServers %>/<%= stats.totalServers %></h3>
+            <p>Server online</p>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="quick-actions">
+    <div class="quick-action" onclick="window.location='/admin/servers'">
+        <i class="fas fa-plus-circle"></i>
+        <h4>Server hinzufügen</h4>
+        <p>Neuen CS2-Server konfigurieren</p>
+    </div>
+    <div class="quick-action" onclick="pingAllServers()">
+        <i class="fas fa-sync-alt"></i>
+        <h4>Server pingen</h4>
+        <p>Status aller Server aktualisieren</p>
+    </div>
+    <div class="quick-action" onclick="window.location='/admin/players'">
+        <i class="fas fa-user-edit"></i>
+        <h4>Spieler verwalten</h4>
+        <p>ELO und Status bearbeiten</p>
+    </div>
+    <div class="quick-action" onclick="window.location='/admin/config'">
+        <i class="fas fa-sliders-h"></i>
+        <h4>Einstellungen</h4>
+        <p>System konfigurieren</p>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Active Matches -->
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-broadcast-tower"></i> Aktive Matches</h3>
+                <span class="badge badge-success"><%= activeMatches.length %></span>
+            </div>
+            <div class="card-body">
+                <% if (activeMatches.length > 0) { %>
+                    <% activeMatches.forEach(match => { %>
+                    <div class="activity-item">
+                        <div class="activity-icon match"><i class="fas fa-gamepad"></i></div>
+                        <div class="activity-content">
+                            <p><strong>Match #<%= match.id %></strong> - <%= match.map || 'TBD' %></p>
+                            <small>
+                                <%= match.team1_name %> <%= match.team1_score %>:<%= match.team2_score %> <%= match.team2_name %>
+                                <span class="badge badge-<%= match.status === 'live' ? 'success' : 'warning' %> ms-2">
+                                    <%= match.status %>
+                                </span>
+                            </small>
+                        </div>
+                        <a href="/match/<%= match.id %>" class="btn btn-sm btn-secondary">
+                            <i class="fas fa-eye"></i>
+                        </a>
+                    </div>
+                    <% }); %>
+                <% } else { %>
+                <p class="text-muted text-center py-3">Keine aktiven Matches</p>
+                <% } %>
+            </div>
+        </div>
+    </div>
+
+    <!-- Server Status -->
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-server"></i> Server Status</h3>
+                <a href="/admin/servers" class="btn btn-sm btn-secondary">Alle anzeigen</a>
+            </div>
+            <div class="card-body">
+                <% if (servers.length > 0) { %>
+                    <% servers.forEach(server => { %>
+                    <div class="activity-item">
+                        <div class="activity-icon server">
+                            <i class="fas fa-<%= server.status === 'online' ? 'check' : 'times' %>"></i>
+                        </div>
+                        <div class="activity-content">
+                            <p><strong><%= server.name %></strong></p>
+                            <small>
+                                <%= server.host %>:<%= server.port %>
+                                <% if (server.current_map) { %> • <%= server.current_map %><% } %>
+                            </small>
+                        </div>
+                        <span class="badge badge-<%= server.status === 'online' ? 'success' : 'danger' %>">
+                            <%= server.status %>
+                        </span>
+                    </div>
+                    <% }); %>
+                <% } else { %>
+                <p class="text-muted text-center py-3">Keine Server konfiguriert</p>
+                <% } %>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activity -->
+<div class="card mt-4">
+    <div class="card-header">
+        <h3><i class="fas fa-clock"></i> Letzte Aktivitäten</h3>
+    </div>
+    <div class="card-body">
+        <% if (recentMatches.length > 0) { %>
+            <% recentMatches.forEach(match => { 
+                const winner = match.team1_score > match.team2_score ? match.team1_name : match.team2_name;
+            %>
+            <div class="activity-item">
+                <div class="activity-icon match"><i class="fas fa-trophy"></i></div>
+                <div class="activity-content">
+                    <p>Match #<%= match.id %> beendet - <strong><%= winner %></strong> gewinnt</p>
+                    <small>
+                        <%= match.map %> • <%= match.team1_score %>:<%= match.team2_score %> •
+                        <%= new Date(match.finished_at).toLocaleString('de-DE') %>
+                    </small>
+                </div>
+            </div>
+            <% }); %>
+        <% } else { %>
+        <p class="text-muted text-center py-3">Keine Aktivitäten</p>
+        <% } %>
+    </div>
+</div>
+
+<script>
+async function pingAllServers() {
+    try {
+        const res = await apiRequest('/api/servers/ping', 'POST');
+        if (res.success) {
+            showToast('Alle Server wurden gepingt');
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            showToast(res.error, 'danger');
+        }
+    } catch (err) {
+        showToast('Fehler: ' + err.message, 'danger');
+    }
+}
+</script>

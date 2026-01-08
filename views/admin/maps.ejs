@@ -1,0 +1,218 @@
+<!-- Admin Maps -->
+<div class="page-header">
+    <h1><i class="fas fa-map me-2"></i>Map Pool</h1>
+    <button class="btn btn-primary" onclick="openModal('addMapModal')">
+        <i class="fas fa-plus"></i> Map hinzufügen
+    </button>
+</div>
+
+<% if (typeof message !== 'undefined' && message) { %>
+<div class="alert alert-<%= messageType || 'success' %>">
+    <i class="fas fa-<%= messageType === 'danger' ? 'exclamation-circle' : 'check-circle' %>"></i>
+    <%= message %>
+</div>
+<% } %>
+
+<!-- Map List -->
+<div class="card">
+    <div class="card-header">
+        <h3><i class="fas fa-list"></i> Maps (<%= maps.length %>)</h3>
+    </div>
+    <div class="card-body">
+        <% if (maps.length > 0) { %>
+        <div class="table-container">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th style="width: 50px;">Reihenfolge</th>
+                        <th>Map</th>
+                        <th>Anzeigename</th>
+                        <th>Status</th>
+                        <th>Gespielt</th>
+                        <th>Aktionen</th>
+                    </tr>
+                </thead>
+                <tbody id="mapTableBody">
+                    <% maps.forEach((map, index) => { %>
+                    <tr data-map="<%= map.map_name %>">
+                        <td>
+                            <div class="d-flex gap-1">
+                                <button class="btn btn-sm btn-icon btn-secondary" onclick="moveMap('<%= map.map_name %>', -1)" 
+                                        <%= index === 0 ? 'disabled' : '' %>>
+                                    <i class="fas fa-chevron-up"></i>
+                                </button>
+                                <button class="btn btn-sm btn-icon btn-secondary" onclick="moveMap('<%= map.map_name %>', 1)"
+                                        <%= index === maps.length - 1 ? 'disabled' : '' %>>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                            </div>
+                        </td>
+                        <td>
+                            <code><%= map.map_name %></code>
+                        </td>
+                        <td><strong><%= map.display_name %></strong></td>
+                        <td>
+                            <span class="badge badge-<%= map.enabled ? 'success' : 'secondary' %>">
+                                <%= map.enabled ? 'Aktiv' : 'Deaktiviert' %>
+                            </span>
+                        </td>
+                        <td><%= map.times_played || 0 %>x</td>
+                        <td>
+                            <button class="btn btn-sm btn-icon btn-<%= map.enabled ? 'warning' : 'success' %>" 
+                                    onclick="toggleMap('<%= map.map_name %>', <%= !map.enabled %>)"
+                                    title="<%= map.enabled ? 'Deaktivieren' : 'Aktivieren' %>">
+                                <i class="fas fa-<%= map.enabled ? 'toggle-on' : 'toggle-off' %>"></i>
+                            </button>
+                            <button class="btn btn-sm btn-icon btn-secondary" 
+                                    onclick="editMap('<%= map.map_name %>', '<%= map.display_name %>')"
+                                    title="Bearbeiten">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-sm btn-icon btn-danger" 
+                                    onclick="deleteMap('<%= map.map_name %>')"
+                                    title="Löschen">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    <% }); %>
+                </tbody>
+            </table>
+        </div>
+        <% } else { %>
+        <div class="text-center py-5">
+            <i class="fas fa-map fa-3x mb-3" style="opacity: 0.3;"></i>
+            <p class="text-muted">Keine Maps im Pool</p>
+            <button class="btn btn-primary" onclick="addDefaultMaps()">
+                <i class="fas fa-plus"></i> Standard-Maps hinzufügen
+            </button>
+        </div>
+        <% } %>
+    </div>
+</div>
+
+<!-- Info -->
+<div class="card mt-4">
+    <div class="card-body">
+        <h5><i class="fas fa-info-circle me-2"></i>Hinweis</h5>
+        <p class="text-muted mb-0">
+            Nur aktivierte Maps werden im Veto-Prozess angezeigt. 
+            Es werden mindestens 7 aktive Maps für das Standard-Veto (Bo1) empfohlen.
+        </p>
+    </div>
+</div>
+
+<!-- Add Map Modal -->
+<div class="modal-overlay" id="addMapModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>Map hinzufügen</h3>
+            <button class="modal-close" onclick="closeModal('addMapModal')">&times;</button>
+        </div>
+        <form action="/admin/maps/add" method="POST">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Map-Name *</label>
+                    <input type="text" name="map_name" class="form-control" placeholder="z.B. de_dust2" required>
+                    <small class="text-muted">Technischer Name (wie in CS2)</small>
+                </div>
+                <div class="form-group">
+                    <label>Anzeigename *</label>
+                    <input type="text" name="display_name" class="form-control" placeholder="z.B. Dust 2" required>
+                </div>
+                <div class="form-group">
+                    <label>Bild-URL (optional)</label>
+                    <input type="text" name="image_url" class="form-control" placeholder="https://...">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('addMapModal')">Abbrechen</button>
+                <button type="submit" class="btn btn-primary">Hinzufügen</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Map Modal -->
+<div class="modal-overlay" id="editMapModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>Map bearbeiten</h3>
+            <button class="modal-close" onclick="closeModal('editMapModal')">&times;</button>
+        </div>
+        <form action="/admin/maps/edit" method="POST">
+            <div class="modal-body">
+                <input type="hidden" name="map_name" id="editMapName">
+                <div class="form-group">
+                    <label>Anzeigename</label>
+                    <input type="text" name="display_name" id="editDisplayName" class="form-control" required>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('editMapModal')">Abbrechen</button>
+                <button type="submit" class="btn btn-primary">Speichern</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+async function toggleMap(mapName, enabled) {
+    try {
+        const res = await apiRequest('/admin/maps/toggle', 'POST', { map_name: mapName, enabled });
+        if (res.success) {
+            showToast(enabled ? 'Map aktiviert' : 'Map deaktiviert');
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            showToast(res.error, 'danger');
+        }
+    } catch (err) {
+        showToast('Fehler: ' + err.message, 'danger');
+    }
+}
+
+async function deleteMap(mapName) {
+    if (!confirm(`Map "${mapName}" wirklich löschen?`)) return;
+    
+    try {
+        const res = await apiRequest(`/admin/maps/${mapName}`, 'DELETE');
+        if (res.success) {
+            showToast('Map gelöscht');
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            showToast(res.error, 'danger');
+        }
+    } catch (err) {
+        showToast('Fehler: ' + err.message, 'danger');
+    }
+}
+
+function editMap(mapName, displayName) {
+    document.getElementById('editMapName').value = mapName;
+    document.getElementById('editDisplayName').value = displayName;
+    openModal('editMapModal');
+}
+
+async function moveMap(mapName, direction) {
+    try {
+        const res = await apiRequest('/admin/maps/reorder', 'POST', { map_name: mapName, direction });
+        if (res.success) {
+            location.reload();
+        }
+    } catch (err) {
+        showToast('Fehler: ' + err.message, 'danger');
+    }
+}
+
+async function addDefaultMaps() {
+    try {
+        const res = await apiRequest('/admin/maps/add-defaults', 'POST');
+        if (res.success) {
+            showToast('Standard-Maps hinzugefügt');
+            setTimeout(() => location.reload(), 1000);
+        }
+    } catch (err) {
+        showToast('Fehler: ' + err.message, 'danger');
+    }
+}
+</script>

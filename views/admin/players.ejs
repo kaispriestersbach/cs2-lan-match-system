@@ -1,0 +1,269 @@
+<!-- Admin Players -->
+<div class="page-header">
+    <h1><i class="fas fa-users me-2"></i>Spieler-Verwaltung</h1>
+    <button class="btn btn-primary" onclick="openModal('addPlayerModal')">
+        <i class="fas fa-plus"></i> Spieler hinzufügen
+    </button>
+</div>
+
+<% if (typeof message !== 'undefined' && message) { %>
+<div class="alert alert-<%= messageType || 'success' %>">
+    <i class="fas fa-<%= messageType === 'danger' ? 'exclamation-circle' : 'check-circle' %>"></i>
+    <%= message %>
+</div>
+<% } %>
+
+<!-- Search & Filter -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="d-flex gap-3 flex-wrap align-items-end">
+            <div class="form-group mb-0" style="flex: 1; min-width: 200px;">
+                <label>Suche</label>
+                <input type="text" name="search" class="form-control" placeholder="Nickname oder Steam-ID..." 
+                       value="<%= search || '' %>">
+            </div>
+            <div class="form-group mb-0">
+                <label>Status</label>
+                <select name="status" class="form-control">
+                    <option value="">Alle</option>
+                    <option value="online" <%= filterStatus === 'online' ? 'selected' : '' %>>Online</option>
+                    <option value="offline" <%= filterStatus === 'offline' ? 'selected' : '' %>>Offline</option>
+                    <option value="in_match" <%= filterStatus === 'in_match' ? 'selected' : '' %>>Im Match</option>
+                </select>
+            </div>
+            <div class="form-group mb-0">
+                <label>Sortierung</label>
+                <select name="sort" class="form-control">
+                    <option value="elo_desc" <%= sort === 'elo_desc' ? 'selected' : '' %>>ELO (höchste)</option>
+                    <option value="elo_asc" <%= sort === 'elo_asc' ? 'selected' : '' %>>ELO (niedrigste)</option>
+                    <option value="name" <%= sort === 'name' ? 'selected' : '' %>>Name</option>
+                    <option value="recent" <%= sort === 'recent' ? 'selected' : '' %>>Zuletzt aktiv</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-search"></i> Filtern
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Player List -->
+<div class="card">
+    <div class="card-header">
+        <h3><i class="fas fa-list"></i> Spieler (<%= players.length %>)</h3>
+        <div class="d-flex gap-2">
+            <button class="btn btn-sm btn-secondary" onclick="exportPlayers()">
+                <i class="fas fa-download"></i> Exportieren
+            </button>
+            <button class="btn btn-sm btn-secondary" onclick="openModal('importModal')">
+                <i class="fas fa-upload"></i> Importieren
+            </button>
+        </div>
+    </div>
+    <div class="card-body">
+        <% if (players.length > 0) { %>
+        <div class="table-container">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Spieler</th>
+                        <th>Steam-ID</th>
+                        <th>ELO</th>
+                        <th>Status</th>
+                        <th>Matches</th>
+                        <th>W/L</th>
+                        <th>Zuletzt gesehen</th>
+                        <th>Aktionen</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% players.forEach(player => { %>
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div style="width:35px;height:35px;border-radius:50%;background:linear-gradient(135deg,#667eea,#764ba2);display:flex;align-items:center;justify-content:center;font-weight:600;">
+                                    <%= player.nickname.charAt(0).toUpperCase() %>
+                                </div>
+                                <strong><%= player.nickname %></strong>
+                            </div>
+                        </td>
+                        <td><code style="font-size:0.8rem;"><%= player.steam_id %></code></td>
+                        <td>
+                            <span style="color: #ffd700; font-weight: 600;"><%= player.elo %></span>
+                        </td>
+                        <td>
+                            <span class="badge badge-<%= player.status === 'offline' ? 'secondary' : (player.status === 'in_match' ? 'danger' : 'success') %>">
+                                <%= player.status %>
+                            </span>
+                        </td>
+                        <td><%= player.matches_played || 0 %></td>
+                        <td>
+                            <span style="color: var(--success);"><%= player.wins || 0 %>W</span> /
+                            <span style="color: var(--danger);"><%= player.losses || 0 %>L</span>
+                        </td>
+                        <td>
+                            <% if (player.last_seen) { %>
+                            <%= new Date(player.last_seen).toLocaleString('de-DE', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) %>
+                            <% } else { %>
+                            -
+                            <% } %>
+                        </td>
+                        <td>
+                            <button class="btn btn-sm btn-icon btn-secondary" 
+                                    onclick="editPlayer('<%= player.steam_id %>', '<%= player.nickname %>', <%= player.elo %>)" 
+                                    title="Bearbeiten">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-sm btn-icon btn-warning" 
+                                    onclick="resetElo('<%= player.steam_id %>', '<%= player.nickname %>')" 
+                                    title="ELO zurücksetzen">
+                                <i class="fas fa-undo"></i>
+                            </button>
+                            <button class="btn btn-sm btn-icon btn-danger" 
+                                    onclick="deletePlayer('<%= player.steam_id %>', '<%= player.nickname %>')" 
+                                    title="Löschen">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    <% }); %>
+                </tbody>
+            </table>
+        </div>
+        <% } else { %>
+        <div class="text-center py-5">
+            <i class="fas fa-users fa-3x mb-3" style="opacity: 0.3;"></i>
+            <p class="text-muted">Keine Spieler gefunden</p>
+        </div>
+        <% } %>
+    </div>
+</div>
+
+<!-- Add Player Modal -->
+<div class="modal-overlay" id="addPlayerModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>Spieler hinzufügen</h3>
+            <button class="modal-close" onclick="closeModal('addPlayerModal')">&times;</button>
+        </div>
+        <form action="/admin/players/add" method="POST">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Steam-ID *</label>
+                    <input type="text" name="steam_id" class="form-control" placeholder="STEAM_0:1:12345678" required>
+                </div>
+                <div class="form-group">
+                    <label>Nickname *</label>
+                    <input type="text" name="nickname" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>ELO</label>
+                    <input type="number" name="elo" class="form-control" value="1000">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('addPlayerModal')">Abbrechen</button>
+                <button type="submit" class="btn btn-primary">Hinzufügen</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Player Modal -->
+<div class="modal-overlay" id="editPlayerModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>Spieler bearbeiten</h3>
+            <button class="modal-close" onclick="closeModal('editPlayerModal')">&times;</button>
+        </div>
+        <form action="/admin/players/edit" method="POST">
+            <div class="modal-body">
+                <input type="hidden" name="steam_id" id="editSteamId">
+                <div class="form-group">
+                    <label>Nickname</label>
+                    <input type="text" name="nickname" id="editNickname" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>ELO</label>
+                    <input type="number" name="elo" id="editElo" class="form-control" required>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('editPlayerModal')">Abbrechen</button>
+                <button type="submit" class="btn btn-primary">Speichern</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Import Modal -->
+<div class="modal-overlay" id="importModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>Spieler importieren</h3>
+            <button class="modal-close" onclick="closeModal('importModal')">&times;</button>
+        </div>
+        <form action="/admin/players/import" method="POST">
+            <div class="modal-body">
+                <p class="text-muted" style="font-size: 0.85rem;">
+                    Format: Eine Zeile pro Spieler<br>
+                    <code>STEAM_ID;Nickname;ELO</code>
+                </p>
+                <div class="form-group">
+                    <label>Daten</label>
+                    <textarea name="data" class="form-control" rows="10" 
+                              placeholder="STEAM_0:1:12345;Spieler1;1200&#10;STEAM_0:1:12346;Spieler2;1150"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('importModal')">Abbrechen</button>
+                <button type="submit" class="btn btn-primary">Importieren</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function editPlayer(steamId, nickname, elo) {
+    document.getElementById('editSteamId').value = steamId;
+    document.getElementById('editNickname').value = nickname;
+    document.getElementById('editElo').value = elo;
+    openModal('editPlayerModal');
+}
+
+async function resetElo(steamId, nickname) {
+    if (!confirm(`ELO von "${nickname}" auf 1000 zurücksetzen?`)) return;
+    
+    try {
+        const res = await apiRequest('/admin/players/reset-elo', 'POST', { steam_id: steamId });
+        if (res.success) {
+            showToast('ELO zurückgesetzt');
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            showToast(res.error, 'danger');
+        }
+    } catch (err) {
+        showToast('Fehler: ' + err.message, 'danger');
+    }
+}
+
+async function deletePlayer(steamId, nickname) {
+    if (!confirm(`Spieler "${nickname}" wirklich löschen?`)) return;
+    
+    try {
+        const res = await apiRequest(`/admin/players/${steamId}`, 'DELETE');
+        if (res.success) {
+            showToast('Spieler gelöscht');
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            showToast(res.error, 'danger');
+        }
+    } catch (err) {
+        showToast('Fehler: ' + err.message, 'danger');
+    }
+}
+
+function exportPlayers() {
+    window.location.href = '/admin/players/export';
+}
+</script>

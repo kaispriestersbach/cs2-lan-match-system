@@ -1,0 +1,224 @@
+<!-- Admin Servers -->
+<div class="page-header">
+    <h1><i class="fas fa-server me-2"></i>Server-Verwaltung</h1>
+    <button class="btn btn-primary" onclick="openModal('addServerModal')">
+        <i class="fas fa-plus"></i> Server hinzufügen
+    </button>
+</div>
+
+<% if (typeof message !== 'undefined' && message) { %>
+<div class="alert alert-<%= messageType || 'success' %>">
+    <i class="fas fa-<%= messageType === 'danger' ? 'exclamation-circle' : 'check-circle' %>"></i>
+    <%= message %>
+</div>
+<% } %>
+
+<!-- Server List -->
+<div class="card">
+    <div class="card-header">
+        <h3><i class="fas fa-list"></i> Server (<%= servers.length %>)</h3>
+        <button class="btn btn-sm btn-secondary" onclick="pingAllServers()">
+            <i class="fas fa-sync-alt"></i> Alle pingen
+        </button>
+    </div>
+    <div class="card-body">
+        <% if (servers.length > 0) { %>
+        <div class="table-container">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Adresse</th>
+                        <th>GOTV</th>
+                        <th>Status</th>
+                        <th>Map</th>
+                        <th>Spieler</th>
+                        <th>Aktionen</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% servers.forEach(server => { %>
+                    <tr>
+                        <td>#<%= server.id %></td>
+                        <td><strong><%= server.name %></strong></td>
+                        <td><code><%= server.host %>:<%= server.port %></code></td>
+                        <td><%= server.gotv_port || '-' %></td>
+                        <td>
+                            <span class="badge badge-<%= server.status === 'online' ? 'success' : 'danger' %>">
+                                <%= server.status %>
+                            </span>
+                        </td>
+                        <td><%= server.current_map || '-' %></td>
+                        <td><%= server.player_count || 0 %></td>
+                        <td>
+                            <button class="btn btn-sm btn-icon btn-secondary" onclick="testServer(<%= server.id %>)" title="Verbindung testen">
+                                <i class="fas fa-plug"></i>
+                            </button>
+                            <button class="btn btn-sm btn-icon btn-secondary" onclick="openRconModal(<%= server.id %>, '<%= server.name %>')" title="RCON Console">
+                                <i class="fas fa-terminal"></i>
+                            </button>
+                            <button class="btn btn-sm btn-icon btn-secondary" onclick="editServer(<%= server.id %>)" title="Bearbeiten">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-sm btn-icon btn-danger" onclick="deleteServer(<%= server.id %>, '<%= server.name %>')" title="Löschen">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    <% }); %>
+                </tbody>
+            </table>
+        </div>
+        <% } else { %>
+        <div class="text-center py-5">
+            <i class="fas fa-server fa-3x mb-3" style="opacity: 0.3;"></i>
+            <p class="text-muted">Keine Server konfiguriert</p>
+            <button class="btn btn-primary" onclick="openModal('addServerModal')">
+                <i class="fas fa-plus"></i> Ersten Server hinzufügen
+            </button>
+        </div>
+        <% } %>
+    </div>
+</div>
+
+<!-- Add Server Modal -->
+<div class="modal-overlay" id="addServerModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>Server hinzufügen</h3>
+            <button class="modal-close" onclick="closeModal('addServerModal')">&times;</button>
+        </div>
+        <form action="/admin/servers/add" method="POST">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Name *</label>
+                    <input type="text" name="name" class="form-control" placeholder="z.B. CS2 Server 1" required>
+                </div>
+                <div class="form-group">
+                    <label>Host/IP *</label>
+                    <input type="text" name="host" class="form-control" placeholder="z.B. 192.168.1.100" required>
+                </div>
+                <div class="form-group">
+                    <label>Port *</label>
+                    <input type="number" name="port" class="form-control" value="27015" required>
+                </div>
+                <div class="form-group">
+                    <label>RCON Passwort *</label>
+                    <input type="password" name="rcon_password" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>GOTV Port (optional)</label>
+                    <input type="number" name="gotv_port" class="form-control" placeholder="27020">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('addServerModal')">Abbrechen</button>
+                <button type="submit" class="btn btn-primary">Hinzufügen</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- RCON Console Modal -->
+<div class="modal-overlay" id="rconModal">
+    <div class="modal" style="max-width: 700px;">
+        <div class="modal-header">
+            <h3><i class="fas fa-terminal me-2"></i>RCON Console - <span id="rconServerName"></span></h3>
+            <button class="modal-close" onclick="closeModal('rconModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div id="rconOutput" style="background: #0d1321; padding: 15px; border-radius: 8px; height: 300px; overflow-y: auto; font-family: monospace; font-size: 0.85rem; margin-bottom: 15px;">
+                <div style="color: var(--text-muted);">Bereit für Befehle...</div>
+            </div>
+            <div class="d-flex gap-2">
+                <input type="text" id="rconCommand" class="form-control" placeholder="Befehl eingeben..." 
+                       onkeypress="if(event.key==='Enter')sendRconCommand()">
+                <button class="btn btn-primary" onclick="sendRconCommand()">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentServerId = null;
+
+async function testServer(id) {
+    try {
+        const res = await apiRequest(`/api/servers/${id}/test`, 'POST');
+        if (res.success) {
+            showToast(`Verbindung erfolgreich: ${res.status.hostname || 'OK'}`);
+        } else {
+            showToast(res.error, 'danger');
+        }
+    } catch (err) {
+        showToast('Verbindungsfehler: ' + err.message, 'danger');
+    }
+}
+
+async function deleteServer(id, name) {
+    if (!confirm(`Server "${name}" wirklich löschen?`)) return;
+    
+    try {
+        const res = await apiRequest(`/api/servers/${id}`, 'DELETE');
+        if (res.success) {
+            showToast('Server gelöscht');
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            showToast(res.error, 'danger');
+        }
+    } catch (err) {
+        showToast('Fehler: ' + err.message, 'danger');
+    }
+}
+
+async function pingAllServers() {
+    try {
+        const res = await apiRequest('/api/servers/ping', 'POST');
+        if (res.success) {
+            showToast('Alle Server gepingt');
+            setTimeout(() => location.reload(), 1000);
+        }
+    } catch (err) {
+        showToast('Fehler: ' + err.message, 'danger');
+    }
+}
+
+function openRconModal(id, name) {
+    currentServerId = id;
+    document.getElementById('rconServerName').textContent = name;
+    document.getElementById('rconOutput').innerHTML = '<div style="color: var(--text-muted);">Bereit für Befehle...</div>';
+    openModal('rconModal');
+    document.getElementById('rconCommand').focus();
+}
+
+async function sendRconCommand() {
+    const input = document.getElementById('rconCommand');
+    const command = input.value.trim();
+    if (!command || !currentServerId) return;
+    
+    const output = document.getElementById('rconOutput');
+    output.innerHTML += `<div style="color: #51cf66;">$ ${command}</div>`;
+    input.value = '';
+    
+    try {
+        const res = await apiRequest(`/api/servers/${currentServerId}/command`, 'POST', { command });
+        if (res.success) {
+            output.innerHTML += `<div style="color: #fff; white-space: pre-wrap;">${res.response || '(keine Ausgabe)'}</div>`;
+        } else {
+            output.innerHTML += `<div style="color: #e94560;">Fehler: ${res.error}</div>`;
+        }
+    } catch (err) {
+        output.innerHTML += `<div style="color: #e94560;">Fehler: ${err.message}</div>`;
+    }
+    
+    output.scrollTop = output.scrollHeight;
+}
+
+function editServer(id) {
+    // TODO: Edit Modal implementieren
+    showToast('Bearbeiten kommt bald...', 'warning');
+}
+</script>

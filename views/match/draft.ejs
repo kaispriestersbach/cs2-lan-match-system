@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title %> - CS2 LAN Match System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --dark-bg: #1a1a2e;
+            --darker-bg: #0f0f1a;
+            --card-bg: #16213e;
+            --team1-color: #3b82f6;
+            --team1-bg: rgba(59, 130, 246, 0.15);
+            --team2-color: #ef4444;
+            --team2-bg: rgba(239, 68, 68, 0.15);
+            --accent: #e94560;
+            --success: #51cf66;
+            --warning: #ffd43b;
+            --text-primary: #ffffff;
+            --text-secondary: rgba(255, 255, 255, 0.7);
+            --text-muted: rgba(255, 255, 255, 0.4);
+            --border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            background: var(--dark-bg);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--text-primary);
+            margin: 0;
+        }
+
+        /* Header */
+        .draft-header {
+            background: var(--card-bg);
+            border-bottom: 1px solid var(--border-color);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .draft-header h1 {
+            font-size: 1.3rem;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .match-id {
+            background: var(--accent);
+            padding: 3px 10px;
+            border-radius: 5px;
+            font-size: 0.85rem;
+        }
+
+        .timer-display {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .timer-display.urgent {
+            color: var(--accent);
+            animation: pulse 0.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Main Layout */
+        .draft-container {
+            display: grid;
+            grid-template-columns: 1fr 400px 1fr;
+            gap: 20px;
+            padding: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+            min-height: calc(100vh - 70px);
+        }
+
+        /* Team Panels */
+        .team-panel {
+            background: var(--card-bg);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 2px solid transparent;
+        }
+
+        .team-panel.team1 {
+            border-color: var(--team1-color);
+        }
+
+        .team-panel.team2 {
+            border-color: var(--team2-color);
+        }
+
+        .team-panel.picking {
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.1);
+        }
+
+        .team-header {
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .team-panel.team1 .team-header {
+            background: var(--team1-bg);
+        }
+
+        .team-panel.team2 .team-header {
+            background: var(--team2-bg);
+        }
+
+        .team-name {
+            font-size: 1.1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .team-name .picking-badge {
+            background: var(--warning);
+            color: #000;
+            padding: 3px 10px;
+            border-radius: 10px;
+            font-size: 0.75rem;
+            animation: pulse 1s infinite;
+        }
+
+        .team-elo {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .team-players {
+            padding: 10px;
+            min-height: 300px;
+        }
+
+        .team-player {
+            display: flex;
+            align-items: center;
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+        }
+
+        .team-player.captain {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .team-player .player-rank {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-right: 12px;
+        }
+
+        .team-panel.team1 .player-rank {
+            background: var(--team1-color);
+        }
+
+        .team-panel.team2 .player-rank {
+            background: var(--team2-color);
+        }
+
+        .team-player .player-info {
+            flex: 1;
+        }
+
+        .team-player .player-name {
+            font-weight: 500;
+        }
+
+        .team-player .player-role {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .team-player .player-elo {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .empty-slot {
+            border: 2px dashed var(--border-color);
+            background: transparent;
+            color: var(--text-muted);
+            justify-content: center;
+        }
+
+        /* Center Panel - Available Players */
+        .center-panel {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .pick-info {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .pick-info h2 {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin: 0 0 10px 0;
+        }
+
+        .current-picker {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .current-picker.team1 {
+            color: var(--team1-color);
+        }
+
+        .current-picker.team2 {
+            color: var(--team2-color);
+        }
+
+        .pick-number {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .pick-order-display {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+            margin-top: 15px;
+        }
+
+        .pick-order-item {
+            width: 28px;
+            height: 28px;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .pick-order-item.team1 {
+            background: var(--team1-bg);
+            color: var(--team1-color);
+        }
+
+        .pick-order-item.team2 {
+            background: var(--team2-bg);
+            color: var(--team2-color);
+        }
+
+        .pick-order-item.current {
+            transform: scale(1.2);
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+        }
+
+        .pick-order-item.done {
+            opacity: 0.4;
+        }
+
+        .available-players {
+            background: var(--card-bg);
+            border-radius: 12px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .available-header {
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .available-header h3 {
+            margin: 0;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .available-list {
+            flex: 1;
+            padding: 10px;
+            overflow-y: auto;
+        }
+
+        .available-player {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 2px solid var(--border-color);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .available-player:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .available-player.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .available-player.disabled:hover {
+            background: rgba(255, 255, 255, 0.03);
+            border-color: var(--border-color);
+        }
+
+        .available-player.selected {
+            border-color: var(--success);
+            background: rgba(81, 207, 102, 0.1);
+        }
+
+        .available-player .player-avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-right: 15px;
+        }
+
+        .available-player .player-info {
+            flex: 1;
+        }
+
+        .available-player .player-name {
+            font-size: 1.1rem;
+            font-weight: 500;
+        }
+
+        .available-player .player-elo {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .btn-pick {
+            background: var(--success);
+            border: none;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .available-player:hover .btn-pick {
+            opacity: 1;
+        }
+
+        .available-player.disabled .btn-pick {
+            display: none;
+        }
+
+        /* Status Messages */
+        .status-message {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .status-message.waiting {
+            background: linear-gradient(135deg, var(--card-bg) 0%, rgba(102, 126, 234, 0.1) 100%);
+        }
+
+        .status-message h2 {
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+        }
+
+        .status-message p {
+            color: var(--text-secondary);
+            margin: 0;
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .draft-container {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+
+            .team-panel {
+                order: 2;
+            }
+
+            .center-panel {
+                order: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="draft-header">
+        <h1>
+            <i class="fas fa-users"></i>
+            Team Draft
+            <span class="match-id">Match #<%= matchId %></span>
+        </h1>
+        <div class="timer-display" id="timerDisplay">
+            <i class="fas fa-clock"></i>
+            <span id="timerValue">30</span>s
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="draft-container">
+        <!-- Team 1 Panel -->
+        <div class="team-panel team1" id="team1Panel">
+            <div class="team-header">
+                <div class="team-name">
+                    <span id="team1Name"><%= draftState.teamNames.team1 %></span>
+                    <span class="picking-badge" id="team1PickingBadge" style="display: none;">AM ZUG</span>
+                </div>
+                <div class="team-elo">
+                    Ø <span id="team1Elo">0</span> ELO
+                </div>
+            </div>
+            <div class="team-players" id="team1Players">
+                <!-- Players will be inserted here -->
+            </div>
+        </div>
+
+        <!-- Center Panel -->
+        <div class="center-panel">
+            <!-- Pick Info -->
+            <div class="pick-info">
+                <h2>Aktueller Pick</h2>
+                <div class="current-picker" id="currentPicker">-</div>
+                <div class="pick-number">Pick <span id="pickNumber">0</span> von 8</div>
+                
+                <div class="pick-order-display" id="pickOrderDisplay">
+                    <!-- Pick order indicators -->
+                </div>
+            </div>
+
+            <!-- Available Players or Status -->
+            <div class="available-players" id="availableSection">
+                <div class="available-header">
+                    <h3>
+                        <i class="fas fa-user-plus"></i>
+                        Verfügbare Spieler
+                        <span class="badge bg-secondary" id="availableCount">0</span>
+                    </h3>
+                </div>
+                <div class="available-list" id="availableList">
+                    <!-- Players will be inserted here -->
+                </div>
+            </div>
+
+            <!-- Status Message (shown when not picking) -->
+            <div class="status-message waiting" id="statusMessage" style="display: none;">
+                <h2 id="statusTitle">Warte auf Pick...</h2>
+                <p id="statusText">Der andere Captain wählt gerade einen Spieler.</p>
+            </div>
+        </div>
+
+        <!-- Team 2 Panel -->
+        <div class="team-panel team2" id="team2Panel">
+            <div class="team-header">
+                <div class="team-name">
+                    <span id="team2Name"><%= draftState.teamNames.team2 %></span>
+                    <span class="picking-badge" id="team2PickingBadge" style="display: none;">AM ZUG</span>
+                </div>
+                <div class="team-elo">
+                    Ø <span id="team2Elo">0</span> ELO
+                </div>
+            </div>
+            <div class="team-players" id="team2Players">
+                <!-- Players will be inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script>
+        // Initiale Daten vom Server
+        const matchId = <%= matchId %>;
+        const currentPlayer = {
+            steam_id: '<%= player.steam_id %>',
+            nickname: '<%= player.nickname %>'
+        };
+        const playerIsCaptain = <%= playerIsCaptain %>;
+        const playerTeam = <%= playerTeam || 'null' %>;
+        let initialDraftState = <%- JSON.stringify(draftState) %>;
+
+        // State
+        let socket = null;
+        let draftState = initialDraftState;
+        let timerInterval = null;
+        let timerDeadline = null;
+
+        // DOM Elements
+        const timerDisplay = document.getElementById('timerDisplay');
+        const timerValue = document.getElementById('timerValue');
+        const team1Players = document.getElementById('team1Players');
+        const team2Players = document.getElementById('team2Players');
+        const team1Elo = document.getElementById('team1Elo');
+        const team2Elo = document.getElementById('team2Elo');
+        const team1PickingBadge = document.getElementById('team1PickingBadge');
+        const team2PickingBadge = document.getElementById('team2PickingBadge');
+        const currentPicker = document.getElementById('currentPicker');
+        const pickNumber = document.getElementById('pickNumber');
+        const pickOrderDisplay = document.getElementById('pickOrderDisplay');
+        const availableSection = document.getElementById('availableSection');
+        const availableList = document.getElementById('availableList');
+        const availableCount = document.getElementById('availableCount');
+        const statusMessage = document.getElementById('statusMessage');
+
+        // WebSocket initialisieren
+        function initSocket() {
+            socket = io();
+
+            socket.on('connect', () => {
+                console.log('WebSocket verbunden');
+                socket.emit('auth', { steamId: currentPlayer.steam_id });
+            });
+
+            socket.on('auth:success', () => {
+                socket.emit('draft:status', { matchId: matchId });
+            });
+
+            // Draft Updates
+            socket.on('draft:update', (data) => {
+                draftState = data;
+                renderDraft();
+            });
+
+            socket.on('draft:picked', (data) => {
+                console.log('Pick:', data);
+                showPickAnimation(data);
+            });
+
+            socket.on('draft:timer', (data) => {
+                timerDeadline = new Date(data.deadline);
+                startTimerDisplay();
+            });
+
+            socket.on('draft:autoPick', (data) => {
+                showNotification(data.message, 'warning');
+            });
+
+            socket.on('draft:complete', (data) => {
+                showDraftComplete(data);
+            });
+
+            socket.on('match:phaseChange', (data) => {
+                if (data.phase === 'picking_map') {
+                    window.location.href = data.redirectUrl;
+                }
+            });
+
+            socket.on('draft:error', (data) => {
+                showNotification(data.error, 'error');
+            });
+        }
+
+        // Draft rendern
+        function renderDraft() {
+            renderTeams();
+            renderPickInfo();
+            renderAvailablePlayers();
+            updatePickingIndicators();
+        }
+
+        // Teams rendern
+        function renderTeams() {
+            // Team 1
+            const team1 = draftState.teams.team1 || [];
+            team1Players.innerHTML = renderTeamPlayersList(team1, 1);
+            team1Elo.textContent = calculateTeamElo(team1);
+
+            // Team 2
+            const team2 = draftState.teams.team2 || [];
+            team2Players.innerHTML = renderTeamPlayersList(team2, 2);
+            team2Elo.textContent = calculateTeamElo(team2);
+        }
+
+        function renderTeamPlayersList(players, teamNum) {
+            let html = '';
+            
+            // Captain zuerst
+            const captain = players.find(p => p.pickOrder === 0);
+            if (captain) {
+                html += `
+                    <div class="team-player captain">
+                        <div class="player-rank">C</div>
+                        <div class="player-info">
+                            <div class="player-name">${escapeHtml(captain.nickname)}</div>
+                            <div class="player-role">Captain</div>
+                        </div>
+                        <div class="player-elo">${captain.elo}</div>
+                    </div>
+                `;
+            }
+
+            // Gepickte Spieler
+            const picked = players.filter(p => p.pickOrder > 0).sort((a, b) => a.pickOrder - b.pickOrder);
+            picked.forEach((p, idx) => {
+                html += `
+                    <div class="team-player">
+                        <div class="player-rank">${idx + 1}</div>
+                        <div class="player-info">
+                            <div class="player-name">${escapeHtml(p.nickname)}</div>
+                            <div class="player-role">Pick #${p.pickOrder}</div>
+                        </div>
+                        <div class="player-elo">${p.elo}</div>
+                    </div>
+                `;
+            });
+
+            // Leere Slots
+            const emptySlots = 5 - players.length;
+            for (let i = 0; i < emptySlots; i++) {
+                html += `
+                    <div class="team-player empty-slot">
+                        <i class="fas fa-user-plus me-2"></i> Leer
+                    </div>
+                `;
+            }
+
+            return html;
+        }
+
+        function calculateTeamElo(players) {
+            if (players.length === 0) return 0;
+            const total = players.reduce((sum, p) => sum + p.elo, 0);
+            return Math.round(total / players.length);
+        }
+
+        // Pick-Info rendern
+        function renderPickInfo() {
+            const currentTeam = draftState.currentPickTeam;
+            const currentPickNum = draftState.currentPickNumber || 0;
+
+            pickNumber.textContent = currentPickNum;
+
+            if (currentTeam === 1) {
+                currentPicker.textContent = draftState.captains.team1.nickname + ' pickt';
+                currentPicker.className = 'current-picker team1';
+            } else if (currentTeam === 2) {
+                currentPicker.textContent = draftState.captains.team2.nickname + ' pickt';
+                currentPicker.className = 'current-picker team2';
+            } else {
+                currentPicker.textContent = '-';
+                currentPicker.className = 'current-picker';
+            }
+
+            // Pick Order Display
+            const pickOrder = [1, 2, 2, 1, 1, 2, 2, 1];
+            pickOrderDisplay.innerHTML = pickOrder.map((team, idx) => {
+                const pickNum = idx + 1;
+                let classes = `pick-order-item team${team}`;
+                if (pickNum === currentPickNum) classes += ' current';
+                if (pickNum < currentPickNum) classes += ' done';
+                return `<div class="${classes}">${pickNum}</div>`;
+            }).join('');
+        }
+
+        // Verfügbare Spieler rendern
+        function renderAvailablePlayers() {
+            const available = draftState.availablePlayers || [];
+            availableCount.textContent = available.length;
+
+            const canPick = playerIsCaptain && playerTeam === draftState.currentPickTeam;
+
+            if (available.length === 0) {
+                availableList.innerHTML = '<div class="text-center text-muted py-4">Keine Spieler verfügbar</div>';
+                return;
+            }
+
+            availableList.innerHTML = available.map(p => `
+                <div class="available-player ${canPick ? '' : 'disabled'}" 
+                     data-steam-id="${p.steam_id}"
+                     onclick="${canPick ? `pickPlayer('${p.steam_id}')` : ''}">
+                    <div class="player-avatar">${p.nickname.charAt(0).toUpperCase()}</div>
+                    <div class="player-info">
+                        <div class="player-name">${escapeHtml(p.nickname)}</div>
+                        <div class="player-elo"><i class="fas fa-trophy me-1"></i>${p.elo} ELO</div>
+                    </div>
+                    ${canPick ? '<button class="btn-pick">Pick</button>' : ''}
+                </div>
+            `).join('');
+
+            // Status für Nicht-Picker
+            if (!canPick && draftState.status === 'picking_teams') {
+                statusMessage.style.display = 'block';
+                availableSection.style.display = 'none';
+                
+                if (playerIsCaptain) {
+                    document.getElementById('statusTitle').textContent = 'Warte auf anderen Captain...';
+                    document.getElementById('statusText').textContent = 'Der andere Captain wählt gerade einen Spieler.';
+                } else {
+                    document.getElementById('statusTitle').textContent = 'Draft läuft...';
+                    document.getElementById('statusText').textContent = 'Die Captains wählen gerade die Teams.';
+                }
+            } else {
+                statusMessage.style.display = 'none';
+                availableSection.style.display = 'flex';
+            }
+        }
+
+        // Picking-Indikatoren aktualisieren
+        function updatePickingIndicators() {
+            const currentTeam = draftState.currentPickTeam;
+
+            team1PickingBadge.style.display = currentTeam === 1 ? 'inline' : 'none';
+            team2PickingBadge.style.display = currentTeam === 2 ? 'inline' : 'none';
+
+            document.getElementById('team1Panel').classList.toggle('picking', currentTeam === 1);
+            document.getElementById('team2Panel').classList.toggle('picking', currentTeam === 2);
+        }
+
+        // Spieler picken
+        function pickPlayer(steamId) {
+            if (!playerIsCaptain || playerTeam !== draftState.currentPickTeam) {
+                return;
+            }
+
+            socket.emit('draft:pick', {
+                matchId: matchId,
+                pickedSteamId: steamId
+            });
+        }
+
+        // Pick-Animation
+        function showPickAnimation(data) {
+            // Simple notification for now
+            showNotification(`${data.pickedPlayer.nickname} wurde zu Team ${data.team} gepickt!`, 'success');
+        }
+
+        // Timer-Anzeige
+        function startTimerDisplay() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+            }
+
+            timerInterval = setInterval(() => {
+                if (!timerDeadline) return;
+
+                const now = new Date();
+                const remaining = Math.max(0, Math.ceil((timerDeadline - now) / 1000));
+
+                timerValue.textContent = remaining;
+
+                if (remaining <= 10) {
+                    timerDisplay.classList.add('urgent');
+                } else {
+                    timerDisplay.classList.remove('urgent');
+                }
+
+                if (remaining === 0) {
+                    clearInterval(timerInterval);
+                }
+            }, 100);
+        }
+
+        // Draft abgeschlossen
+        function showDraftComplete(data) {
+            statusMessage.style.display = 'block';
+            availableSection.style.display = 'none';
+
+            document.getElementById('statusTitle').textContent = '✓ Draft abgeschlossen!';
+            document.getElementById('statusText').textContent = 'Weiter zur Map-Auswahl...';
+
+            // Teams final anzeigen
+            draftState.teams = data.teams;
+            renderTeams();
+        }
+
+        // Notification
+        function showNotification(message, type = 'info') {
+            // Simple alert for now - could be replaced with toast
+            console.log(`[${type}] ${message}`);
+        }
+
+        // HTML escapen
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Initialisierung
+        document.addEventListener('DOMContentLoaded', () => {
+            renderDraft();
+            initSocket();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title %> - CS2 LAN Match System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --dark-bg: #1a1a2e;
+            --darker-bg: #0f0f1a;
+            --card-bg: #16213e;
+            --team1-color: #3b82f6;
+            --team2-color: #ef4444;
+            --accent: #e94560;
+            --success: #51cf66;
+            --warning: #ffd43b;
+            --gold: #ffd700;
+            --text-primary: #ffffff;
+            --text-secondary: rgba(255, 255, 255, 0.7);
+            --text-muted: rgba(255, 255, 255, 0.4);
+            --border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            background: var(--dark-bg);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--text-primary);
+            margin: 0;
+        }
+
+        /* Navbar */
+        .navbar {
+            background: var(--card-bg);
+            border-bottom: 1px solid var(--border-color);
+            padding: 15px 20px;
+        }
+
+        .navbar-brand {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            text-decoration: none;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 20px;
+        }
+
+        .nav-link {
+            color: var(--text-secondary);
+            text-decoration: none;
+            padding: 8px 15px;
+            border-radius: 8px;
+        }
+
+        .nav-link:hover { background: rgba(255, 255, 255, 0.1); color: white; }
+
+        /* Container */
+        .profile-container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+
+        /* Profile Header */
+        .profile-header {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 30px;
+        }
+
+        .profile-avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .profile-info h1 {
+            font-size: 2rem;
+            margin: 0 0 10px 0;
+        }
+
+        .profile-elo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.3rem;
+            color: var(--gold);
+            margin-bottom: 10px;
+        }
+
+        .profile-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+
+        .profile-status.online { background: rgba(81, 207, 102, 0.2); color: var(--success); }
+        .profile-status.offline { background: rgba(255, 255, 255, 0.1); color: var(--text-muted); }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .stat-card h3 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin: 0 0 5px 0;
+        }
+
+        .stat-card h3.green { color: var(--success); }
+        .stat-card h3.red { color: var(--accent); }
+        .stat-card h3.gold { color: var(--gold); }
+
+        .stat-card p {
+            margin: 0;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        /* Sections */
+        .section {
+            background: var(--card-bg);
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .section-header {
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.03);
+            border-bottom: 1px solid var(--border-color);
+            font-weight: 600;
+        }
+
+        .section-body {
+            padding: 20px;
+        }
+
+        /* Recent Matches */
+        .match-row {
+            display: grid;
+            grid-template-columns: 80px 1fr 120px 100px;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .match-row:last-child { border-bottom: none; }
+
+        .match-result {
+            font-weight: 700;
+            font-size: 0.85rem;
+            padding: 5px 12px;
+            border-radius: 5px;
+            text-align: center;
+        }
+
+        .match-result.win { background: rgba(81, 207, 102, 0.2); color: var(--success); }
+        .match-result.loss { background: rgba(233, 69, 96, 0.2); color: var(--accent); }
+
+        .match-info {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .match-info .map { font-weight: 500; }
+        .match-info .date { font-size: 0.8rem; color: var(--text-muted); }
+
+        .match-stats {
+            display: flex;
+            gap: 15px;
+            font-size: 0.9rem;
+        }
+
+        .match-stats span { color: var(--text-secondary); }
+        .match-stats .kills { color: var(--success); }
+        .match-stats .deaths { color: var(--accent); }
+
+        .match-score {
+            font-weight: 600;
+            text-align: right;
+        }
+
+        /* Map Stats */
+        .map-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 15px;
+        }
+
+        .map-stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .map-stat-card h4 {
+            margin: 0 0 10px 0;
+            font-size: 1rem;
+        }
+
+        .map-stat-card .winrate {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .map-stat-card .winrate.high { color: var(--success); }
+        .map-stat-card .winrate.medium { color: var(--warning); }
+        .map-stat-card .winrate.low { color: var(--accent); }
+
+        .map-stat-card .played {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 5px;
+        }
+
+        /* Winrate Bar */
+        .winrate-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 30px;
+        }
+
+        .winrate-bar-container {
+            flex: 1;
+            height: 30px;
+            background: var(--accent);
+            border-radius: 5px;
+            overflow: hidden;
+            display: flex;
+        }
+
+        .winrate-bar-fill {
+            height: 100%;
+            background: var(--success);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        .winrate-bar-loss {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        .winrate-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            width: 60px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .profile-header {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .match-row {
+                grid-template-columns: 1fr;
+                gap: 10px;
+                text-align: center;
+            }
+
+            .match-stats { justify-content: center; }
+            .match-score { text-align: center; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="d-flex justify-content-between align-items-center w-100" style="max-width: 1400px; margin: 0 auto;">
+            <a href="/dashboard" class="navbar-brand">
+                <i class="fas fa-gamepad me-2"></i>CS2 LAN Match System
+            </a>
+            <div class="nav-links">
+                <a href="/dashboard" class="nav-link">Dashboard</a>
+                <a href="/leaderboard" class="nav-link">Leaderboard</a>
+                <a href="/history" class="nav-link">History</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="profile-container">
+        <!-- Profile Header -->
+        <div class="profile-header">
+            <div class="profile-avatar"><%= player.nickname.charAt(0).toUpperCase() %></div>
+            <div class="profile-info">
+                <h1><%= player.nickname %></h1>
+                <div class="profile-elo">
+                    <i class="fas fa-trophy"></i>
+                    <span><%= player.elo %> ELO</span>
+                </div>
+                <span class="profile-status <%= player.status !== 'offline' ? 'online' : 'offline' %>">
+                    <i class="fas fa-circle"></i>
+                    <%= player.status !== 'offline' ? 'Online' : 'Offline' %>
+                </span>
+            </div>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3><%= stats.totalMatches %></h3>
+                <p>Matches</p>
+            </div>
+            <div class="stat-card">
+                <h3 class="green"><%= stats.wins %></h3>
+                <p>Siege</p>
+            </div>
+            <div class="stat-card">
+                <h3 class="red"><%= stats.losses %></h3>
+                <p>Niederlagen</p>
+            </div>
+            <div class="stat-card">
+                <h3 class="<%= stats.winrate >= 50 ? 'green' : 'red' %>"><%= stats.winrate %>%</h3>
+                <p>Winrate</p>
+            </div>
+            <div class="stat-card">
+                <h3><%= stats.kd %></h3>
+                <p>K/D Ratio</p>
+            </div>
+            <div class="stat-card">
+                <h3 class="gold"><%= stats.totalMvps %></h3>
+                <p>MVPs</p>
+            </div>
+        </div>
+
+        <!-- Winrate Bar -->
+        <% if (stats.totalMatches > 0) { %>
+        <div class="section">
+            <div class="section-body">
+                <div class="winrate-bar">
+                    <span class="winrate-label">Siege</span>
+                    <div class="winrate-bar-container">
+                        <div class="winrate-bar-fill" style="width: <%= stats.winrate %>%">
+                            <% if (stats.winrate >= 15) { %><%= stats.wins %>W<% } %>
+                        </div>
+                        <div class="winrate-bar-loss">
+                            <% if (stats.winrate <= 85) { %><%= stats.losses %>L<% } %>
+                        </div>
+                    </div>
+                    <span class="winrate-label" style="text-align: right;">Niederlagen</span>
+                </div>
+            </div>
+        </div>
+        <% } %>
+
+        <!-- Recent Matches -->
+        <div class="section">
+            <div class="section-header">
+                <i class="fas fa-history me-2"></i>Letzte Matches
+            </div>
+            <div class="section-body">
+                <% if (recentMatches.length > 0) { %>
+                    <% recentMatches.forEach(match => { %>
+                    <div class="match-row">
+                        <span class="match-result <%= match.result %>">
+                            <%= match.result === 'win' ? 'SIEG' : 'NIEDERLAGE' %>
+                        </span>
+                        <div class="match-info">
+                            <span class="map"><%= match.map || 'Unknown' %></span>
+                            <span class="date"><%= new Date(match.finished_at).toLocaleDateString('de-DE') %></span>
+                        </div>
+                        <div class="match-stats">
+                            <span class="kills"><%= match.kills %></span>/
+                            <span class="deaths"><%= match.deaths %></span>/
+                            <span><%= match.assists %></span>
+                        </div>
+                        <div class="match-score">
+                            <%= match.team === 1 ? match.team1_score : match.team2_score %> : 
+                            <%= match.team === 1 ? match.team2_score : match.team1_score %>
+                        </div>
+                    </div>
+                    <% }); %>
+                <% } else { %>
+                <p style="text-align: center; color: var(--text-muted);">Noch keine Matches gespielt</p>
+                <% } %>
+            </div>
+        </div>
+
+        <!-- Map Stats -->
+        <% if (mapStats.length > 0) { %>
+        <div class="section">
+            <div class="section-header">
+                <i class="fas fa-map me-2"></i>Map-Statistiken
+            </div>
+            <div class="section-body">
+                <div class="map-stats-grid">
+                    <% mapStats.forEach(map => { 
+                        const winrate = map.played > 0 ? Math.round((map.wins / map.played) * 100) : 0;
+                        const winrateClass = winrate >= 60 ? 'high' : (winrate >= 40 ? 'medium' : 'low');
+                    %>
+                    <div class="map-stat-card">
+                        <h4><%= map.map %></h4>
+                        <div class="winrate <%= winrateClass %>"><%= winrate %>%</div>
+                        <div class="played"><%= map.wins %>W / <%= map.played - map.wins %>L (<%= map.played %> gespielt)</div>
+                    </div>
+                    <% }); %>
+                </div>
+            </div>
+        </div>
+        <% } %>
+    </div>
+</body>
+</html>

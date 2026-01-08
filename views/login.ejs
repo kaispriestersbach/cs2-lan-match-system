@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title %> - CS2 LAN Match System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --dark-bg: #1a1a2e;
+            --card-bg: #16213e;
+            --accent: #e94560;
+        }
+        
+        body {
+            background: var(--dark-bg);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .login-container {
+            width: 100%;
+            max-width: 450px;
+            padding: 20px;
+        }
+        
+        .login-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .logo {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .logo i {
+            font-size: 4rem;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .logo h1 {
+            color: #fff;
+            font-size: 1.5rem;
+            margin-top: 15px;
+            font-weight: 600;
+        }
+        
+        .logo p {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.9rem;
+        }
+        
+        .btn-steam {
+            background: linear-gradient(135deg, #171a21 0%, #1b2838 100%);
+            color: #fff;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1rem;
+            border-radius: 10px;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-steam:hover {
+            background: linear-gradient(135deg, #1b2838 0%, #2a475e 100%);
+            color: #fff;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .btn-steam i {
+            font-size: 1.5rem;
+        }
+        
+        .divider {
+            display: flex;
+            align-items: center;
+            margin: 30px 0;
+            color: rgba(255, 255, 255, 0.4);
+        }
+        
+        .divider::before,
+        .divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .divider span {
+            padding: 0 15px;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .form-label {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+        }
+        
+        .form-control {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #fff;
+            padding: 12px 15px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        
+        .form-control:focus {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(233, 69, 96, 0.2);
+            color: #fff;
+        }
+        
+        .form-control::placeholder {
+            color: rgba(255, 255, 255, 0.3);
+        }
+        
+        .btn-offline {
+            background: var(--primary-gradient);
+            color: #fff;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1rem;
+            border-radius: 8px;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-offline:hover {
+            color: #fff;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+        
+        .alert {
+            border-radius: 10px;
+            border: none;
+            margin-bottom: 20px;
+        }
+        
+        .alert-danger {
+            background: rgba(233, 69, 96, 0.2);
+            color: #ff6b6b;
+        }
+        
+        .form-text {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 0.8rem;
+        }
+        
+        .steam-id-check {
+            font-size: 0.8rem;
+            margin-top: 5px;
+        }
+        
+        .steam-id-check.valid {
+            color: #51cf66;
+        }
+        
+        .steam-id-check.invalid {
+            color: #ff6b6b;
+        }
+        
+        .steam-id-check.exists {
+            color: #ffd43b;
+        }
+        
+        .mode-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 20px;
+        }
+        
+        .mode-badge.offline {
+            background: rgba(255, 107, 107, 0.2);
+            color: #ff6b6b;
+        }
+        
+        .mode-badge.online {
+            background: rgba(81, 207, 102, 0.2);
+            color: #51cf66;
+        }
+
+        .admin-link {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .admin-link a {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 0.85rem;
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+
+        .admin-link a:hover {
+            color: rgba(255, 255, 255, 0.8);
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-card">
+            <div class="logo">
+                <i class="fas fa-crosshairs"></i>
+                <h1>CS2 LAN Match System</h1>
+                <p>Melde dich an um der Lobby beizutreten</p>
+                
+                <% if (offlineMode) { %>
+                    <span class="mode-badge offline"><i class="fas fa-wifi-slash me-1"></i> Offline-Modus</span>
+                <% } else if (steamAuthAvailable) { %>
+                    <span class="mode-badge online"><i class="fas fa-wifi me-1"></i> Online</span>
+                <% } %>
+            </div>
+
+            <% if (error) { %>
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-circle me-2"></i>
+                    <%= error %>
+                </div>
+            <% } %>
+
+            <% if (steamAuthAvailable && !offlineMode) { %>
+                <!-- Steam Login Button -->
+                <a href="/auth/steam" class="btn btn-steam">
+                    <i class="fab fa-steam"></i>
+                    Mit Steam anmelden
+                </a>
+
+                <div class="divider">
+                    <span>oder</span>
+                </div>
+            <% } %>
+
+            <!-- Offline Login Form -->
+            <form id="offlineLoginForm" action="/auth/offline" method="POST">
+                <div class="mb-3">
+                    <label for="nickname" class="form-label">Nickname</label>
+                    <input type="text" 
+                           class="form-control" 
+                           id="nickname" 
+                           name="nickname" 
+                           placeholder="Dein Spielername"
+                           minlength="2"
+                           maxlength="32"
+                           pattern="[a-zA-Z0-9_\-\.\s]+"
+                           required>
+                    <div class="form-text">2-32 Zeichen, Buchstaben, Zahlen und _-. erlaubt</div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="steam_id" class="form-label">SteamID64</label>
+                    <input type="text" 
+                           class="form-control" 
+                           id="steam_id" 
+                           name="steam_id" 
+                           placeholder="76561198012345678"
+                           pattern="7656\d{13}"
+                           required>
+                    <div id="steamIdCheck" class="steam-id-check"></div>
+                    <div class="form-text">
+                        <a href="https://steamid.io/" target="_blank" rel="noopener" style="color: inherit;">
+                            <i class="fas fa-external-link-alt me-1"></i>SteamID finden
+                        </a>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-offline">
+                    <i class="fas fa-sign-in-alt me-2"></i>
+                    <% if (offlineMode) { %>
+                        Anmelden
+                    <% } else { %>
+                        Manuell anmelden
+                    <% } %>
+                </button>
+            </form>
+
+            <div class="admin-link">
+                <a href="/admin/login">
+                    <i class="fas fa-cog me-1"></i>Admin-Bereich
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // SteamID Live-Validierung
+        const steamIdInput = document.getElementById('steam_id');
+        const steamIdCheck = document.getElementById('steamIdCheck');
+        let checkTimeout;
+
+        steamIdInput.addEventListener('input', function() {
+            clearTimeout(checkTimeout);
+            const value = this.value.trim();
+            
+            if (!value) {
+                steamIdCheck.innerHTML = '';
+                return;
+            }
+
+            // Format-Check
+            if (!/^7656\d{13}$/.test(value)) {
+                steamIdCheck.innerHTML = '<i class="fas fa-times-circle me-1"></i>Ungültiges Format';
+                steamIdCheck.className = 'steam-id-check invalid';
+                return;
+            }
+
+            // Server-Check
+            steamIdCheck.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Prüfe...';
+            steamIdCheck.className = 'steam-id-check';
+
+            checkTimeout = setTimeout(() => {
+                fetch(`/auth/check-steamid/${value}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.exists) {
+                            steamIdCheck.innerHTML = `<i class="fas fa-user-check me-1"></i>Willkommen zurück, ${data.player.nickname}! (ELO: ${data.player.elo})`;
+                            steamIdCheck.className = 'steam-id-check exists';
+                            // Nickname vorausfüllen
+                            if (!document.getElementById('nickname').value) {
+                                document.getElementById('nickname').value = data.player.nickname;
+                            }
+                        } else {
+                            steamIdCheck.innerHTML = '<i class="fas fa-check-circle me-1"></i>Gültige SteamID (neuer Spieler)';
+                            steamIdCheck.className = 'steam-id-check valid';
+                        }
+                    })
+                    .catch(() => {
+                        steamIdCheck.innerHTML = '<i class="fas fa-check-circle me-1"></i>Gültige SteamID';
+                        steamIdCheck.className = 'steam-id-check valid';
+                    });
+            }, 500);
+        });
+
+        // Form-Validierung
+        document.getElementById('offlineLoginForm').addEventListener('submit', function(e) {
+            const steamId = steamIdInput.value.trim();
+            if (!/^7656\d{13}$/.test(steamId)) {
+                e.preventDefault();
+                alert('Bitte gib eine gültige SteamID64 ein (17 Stellen, beginnt mit 7656)');
+            }
+        });
+    </script>
+</body>
+</html>

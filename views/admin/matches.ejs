@@ -1,0 +1,251 @@
+<!-- Admin Matches -->
+<div class="page-header">
+    <h1><i class="fas fa-gamepad me-2"></i>Match-Verwaltung</h1>
+</div>
+
+<!-- Active Matches -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h3><i class="fas fa-broadcast-tower"></i> Aktive Matches (<%= activeMatches.length %>)</h3>
+    </div>
+    <div class="card-body">
+        <% if (activeMatches.length > 0) { %>
+        <div class="table-container">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Status</th>
+                        <th>Map</th>
+                        <th>Teams</th>
+                        <th>Score</th>
+                        <th>Server</th>
+                        <th>Erstellt</th>
+                        <th>Aktionen</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% activeMatches.forEach(match => { %>
+                    <tr>
+                        <td>#<%= match.id %></td>
+                        <td>
+                            <span class="badge badge-<%= 
+                                match.status === 'live' ? 'success' : 
+                                (match.status === 'paused' ? 'danger' : 'warning') 
+                            %>">
+                                <%= match.status %>
+                            </span>
+                        </td>
+                        <td><%= match.map || 'TBD' %></td>
+                        <td>
+                            <div style="font-size: 0.85rem;">
+                                <span style="color: var(--info);"><%= match.team1_name %></span>
+                                vs
+                                <span style="color: var(--danger);"><%= match.team2_name %></span>
+                            </div>
+                        </td>
+                        <td>
+                            <strong style="color: var(--info);"><%= match.team1_score %></strong>
+                            :
+                            <strong style="color: var(--danger);"><%= match.team2_score %></strong>
+                        </td>
+                        <td><%= match.server_name || '-' %></td>
+                        <td><%= new Date(match.created_at).toLocaleString('de-DE', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) %></td>
+                        <td>
+                            <a href="/match/<%= match.id %>" class="btn btn-sm btn-icon btn-secondary" title="Ansehen">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                            <% if (match.status === 'live') { %>
+                            <button class="btn btn-sm btn-icon btn-warning" onclick="pauseMatch(<%= match.id %>)" title="Pausieren">
+                                <i class="fas fa-pause"></i>
+                            </button>
+                            <% } else if (match.status === 'paused') { %>
+                            <button class="btn btn-sm btn-icon btn-success" onclick="unpauseMatch(<%= match.id %>)" title="Fortsetzen">
+                                <i class="fas fa-play"></i>
+                            </button>
+                            <% } %>
+                            <button class="btn btn-sm btn-icon btn-danger" onclick="cancelMatch(<%= match.id %>)" title="Abbrechen">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    <% }); %>
+                </tbody>
+            </table>
+        </div>
+        <% } else { %>
+        <p class="text-muted text-center py-4">Keine aktiven Matches</p>
+        <% } %>
+    </div>
+</div>
+
+<!-- Recent Matches -->
+<div class="card">
+    <div class="card-header">
+        <h3><i class="fas fa-history"></i> Letzte Matches</h3>
+        <a href="/history" class="btn btn-sm btn-secondary">Alle anzeigen</a>
+    </div>
+    <div class="card-body">
+        <% if (recentMatches.length > 0) { %>
+        <div class="table-container">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Map</th>
+                        <th>Teams</th>
+                        <th>Ergebnis</th>
+                        <th>Dauer</th>
+                        <th>Beendet</th>
+                        <th>Aktionen</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% recentMatches.forEach(match => { 
+                        const team1Won = match.team1_score > match.team2_score;
+                    %>
+                    <tr>
+                        <td>#<%= match.id %></td>
+                        <td><%= match.map || '-' %></td>
+                        <td>
+                            <span style="color: <%= team1Won ? 'var(--success)' : 'var(--text-secondary)' %>;">
+                                <%= match.team1_name %>
+                            </span>
+                            vs
+                            <span style="color: <%= !team1Won ? 'var(--success)' : 'var(--text-secondary)' %>;">
+                                <%= match.team2_name %>
+                            </span>
+                        </td>
+                        <td>
+                            <strong style="color: <%= team1Won ? 'var(--success)' : 'var(--text-secondary)' %>;">
+                                <%= match.team1_score %>
+                            </strong>
+                            :
+                            <strong style="color: <%= !team1Won ? 'var(--success)' : 'var(--text-secondary)' %>;">
+                                <%= match.team2_score %>
+                            </strong>
+                        </td>
+                        <td><%= match.duration || '-' %></td>
+                        <td><%= new Date(match.finished_at).toLocaleString('de-DE', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) %></td>
+                        <td>
+                            <a href="/match/<%= match.id %>/result" class="btn btn-sm btn-icon btn-secondary" title="Details">
+                                <i class="fas fa-chart-bar"></i>
+                            </a>
+                            <button class="btn btn-sm btn-icon btn-warning" onclick="editMatchResult(<%= match.id %>)" title="Ergebnis bearbeiten">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    <% }); %>
+                </tbody>
+            </table>
+        </div>
+        <% } else { %>
+        <p class="text-muted text-center py-4">Keine Matches gefunden</p>
+        <% } %>
+    </div>
+</div>
+
+<!-- Edit Match Result Modal -->
+<div class="modal-overlay" id="editMatchModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>Match-Ergebnis bearbeiten</h3>
+            <button class="modal-close" onclick="closeModal('editMatchModal')">&times;</button>
+        </div>
+        <form id="editMatchForm">
+            <div class="modal-body">
+                <input type="hidden" name="match_id" id="editMatchId">
+                <div class="d-flex gap-3">
+                    <div class="form-group" style="flex: 1;">
+                        <label>Team 1 Score</label>
+                        <input type="number" name="team1_score" id="editTeam1Score" class="form-control" min="0">
+                    </div>
+                    <div class="form-group" style="flex: 1;">
+                        <label>Team 2 Score</label>
+                        <input type="number" name="team2_score" id="editTeam2Score" class="form-control" min="0">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('editMatchModal')">Abbrechen</button>
+                <button type="submit" class="btn btn-primary">Speichern</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+async function pauseMatch(id) {
+    try {
+        const res = await apiRequest(`/api/match/${id}/pause`, 'POST');
+        if (res.success) {
+            showToast('Match pausiert');
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            showToast(res.error, 'danger');
+        }
+    } catch (err) {
+        showToast('Fehler: ' + err.message, 'danger');
+    }
+}
+
+async function unpauseMatch(id) {
+    try {
+        const res = await apiRequest(`/api/match/${id}/unpause`, 'POST');
+        if (res.success) {
+            showToast('Match fortgesetzt');
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            showToast(res.error, 'danger');
+        }
+    } catch (err) {
+        showToast('Fehler: ' + err.message, 'danger');
+    }
+}
+
+async function cancelMatch(id) {
+    if (!confirm('Match wirklich abbrechen? Dies kann nicht rückgängig gemacht werden.')) return;
+    
+    try {
+        const res = await apiRequest(`/api/match/${id}/cancel`, 'POST');
+        if (res.success) {
+            showToast('Match abgebrochen');
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            showToast(res.error, 'danger');
+        }
+    } catch (err) {
+        showToast('Fehler: ' + err.message, 'danger');
+    }
+}
+
+function editMatchResult(id) {
+    // TODO: Match-Daten laden
+    document.getElementById('editMatchId').value = id;
+    openModal('editMatchModal');
+}
+
+document.getElementById('editMatchForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('editMatchId').value;
+    const team1Score = document.getElementById('editTeam1Score').value;
+    const team2Score = document.getElementById('editTeam2Score').value;
+    
+    try {
+        const res = await apiRequest(`/api/match/${id}/edit-result`, 'POST', {
+            team1_score: parseInt(team1Score),
+            team2_score: parseInt(team2Score)
+        });
+        if (res.success) {
+            showToast('Ergebnis aktualisiert');
+            closeModal('editMatchModal');
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            showToast(res.error, 'danger');
+        }
+    } catch (err) {
+        showToast('Fehler: ' + err.message, 'danger');
+    }
+});
+</script>

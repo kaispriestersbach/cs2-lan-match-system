@@ -1,0 +1,45 @@
+{
+  "name": "cs2-lan-match-system",
+  "version": "2.0.0",
+  "description": "CS2 LAN Match System mit Queue, Team-Draft und Map-Veto",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "nodemon app.js",
+    "test": "node tests/test-db.js && node tests/test-auth.js && node tests/test-queue.js && node tests/test-draft.js && node tests/test-veto.js && node tests/test-rcon.js && node tests/test-history.js",
+    "test:db": "node tests/test-db.js",
+    "test:auth": "node tests/test-auth.js",
+    "test:queue": "node tests/test-queue.js",
+    "test:draft": "node tests/test-draft.js",
+    "test:veto": "node tests/test-veto.js",
+    "test:rcon": "node tests/test-rcon.js",
+    "test:history": "node tests/test-history.js"
+  },
+  "keywords": [
+    "cs2",
+    "counter-strike",
+    "rcon",
+    "lan",
+    "match",
+    "tournament"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "ejs": "^3.1.9",
+    "express": "^4.18.2",
+    "express-session": "^1.17.3",
+    "passport": "^0.7.0",
+    "passport-steam": "^1.0.18",
+    "rcon-srcds": "^2.0.2",
+    "socket.io": "^4.7.2",
+    "sql.js": "^1.9.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

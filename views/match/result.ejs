@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title %> - CS2 LAN Match System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --dark-bg: #1a1a2e;
+            --darker-bg: #0f0f1a;
+            --card-bg: #16213e;
+            --team1-color: #3b82f6;
+            --team1-bg: rgba(59, 130, 246, 0.15);
+            --team2-color: #ef4444;
+            --team2-bg: rgba(239, 68, 68, 0.15);
+            --accent: #e94560;
+            --success: #51cf66;
+            --warning: #ffd43b;
+            --gold: #ffd700;
+            --text-primary: #ffffff;
+            --text-secondary: rgba(255, 255, 255, 0.7);
+            --text-muted: rgba(255, 255, 255, 0.4);
+            --border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            background: var(--dark-bg);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--text-primary);
+            margin: 0;
+        }
+
+        .result-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        /* Winner Banner */
+        .winner-banner {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .winner-banner h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, var(--gold) 0%, #ffa500 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .winner-banner .trophy {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+
+        .match-info {
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+
+        /* Final Score */
+        .final-score {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 30px;
+            align-items: center;
+            margin-bottom: 40px;
+        }
+
+        .team-result {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 30px;
+            text-align: center;
+            border: 3px solid transparent;
+            position: relative;
+        }
+
+        .team-result.team1 { border-color: var(--team1-color); }
+        .team-result.team2 { border-color: var(--team2-color); }
+
+        .team-result.winner {
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.3);
+        }
+
+        .team-result.winner::before {
+            content: '👑';
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 2rem;
+        }
+
+        .team-name {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .team-final-score {
+            font-size: 5rem;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .team-result.team1 .team-final-score { color: var(--team1-color); }
+        .team-result.team2 .team-final-score { color: var(--team2-color); }
+
+        .vs-divider {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+
+        /* Match Details */
+        .match-details {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px 30px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .detail-item {
+            text-align: center;
+        }
+
+        .detail-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+
+        .detail-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        /* Player Stats */
+        .stats-section {
+            background: var(--card-bg);
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 30px;
+        }
+
+        .stats-header {
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .stats-header h3 {
+            margin: 0;
+            font-size: 1rem;
+        }
+
+        .stats-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .stats-table th,
+        .stats-table td {
+            padding: 12px 15px;
+            text-align: center;
+        }
+
+        .stats-table th {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .stats-table th:first-child,
+        .stats-table td:first-child {
+            text-align: left;
+        }
+
+        .stats-table tr:hover {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .player-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .team-indicator {
+            width: 4px;
+            height: 30px;
+            border-radius: 2px;
+        }
+
+        .team-indicator.team1 { background: var(--team1-color); }
+        .team-indicator.team2 { background: var(--team2-color); }
+
+        .player-name {
+            font-weight: 500;
+        }
+
+        .captain-badge {
+            background: var(--warning);
+            color: #000;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 0.65rem;
+            font-weight: 700;
+        }
+
+        .stat-kills { color: var(--success); }
+        .stat-deaths { color: var(--accent); }
+
+        .mvp-badge {
+            background: var(--gold);
+            color: #000;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+
+        /* ELO Changes */
+        .elo-change {
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .elo-change.positive { color: var(--success); }
+        .elo-change.negative { color: var(--accent); }
+
+        /* Actions */
+        .actions {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .btn-action {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+
+        .btn-action:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: var(--card-bg);
+            color: white;
+            border: 1px solid var(--border-color);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .final-score {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+
+            .vs-divider {
+                display: none;
+            }
+
+            .winner-banner h1 {
+                font-size: 2rem;
+            }
+
+            .team-final-score {
+                font-size: 3.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="result-container">
+        <!-- Winner Banner -->
+        <div class="winner-banner">
+            <div class="trophy">🏆</div>
+            <% if (winner) { %>
+            <h1><%= winner.name %> gewinnt!</h1>
+            <% } else { %>
+            <h1>Unentschieden</h1>
+            <% } %>
+            <div class="match-info">
+                Match #<%= matchId %> • <%= match.map || 'Unknown Map' %>
+            </div>
+        </div>
+
+        <!-- Final Score -->
+        <div class="final-score">
+            <div class="team-result team1 <%= winner && winner.team === 1 ? 'winner' : '' %>">
+                <div class="team-name"><%= match.team1_name %></div>
+                <div class="team-final-score"><%= match.team1_score %></div>
+            </div>
+
+            <div class="vs-divider">:</div>
+
+            <div class="team-result team2 <%= winner && winner.team === 2 ? 'winner' : '' %>">
+                <div class="team-name"><%= match.team2_name %></div>
+                <div class="team-final-score"><%= match.team2_score %></div>
+            </div>
+        </div>
+
+        <!-- Match Details -->
+        <div class="match-details">
+            <div class="detail-item">
+                <div class="detail-label">Map</div>
+                <div class="detail-value"><%= match.map || 'N/A' %></div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">Dauer</div>
+                <div class="detail-value" id="duration">-</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">Runden</div>
+                <div class="detail-value"><%= (match.team1_score || 0) + (match.team2_score || 0) %></div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">Datum</div>
+                <div class="detail-value"><%= match.finished_at ? new Date(match.finished_at).toLocaleDateString('de-DE') : 'N/A' %></div>
+            </div>
+        </div>
+
+        <!-- Player Stats -->
+        <div class="stats-section">
+            <div class="stats-header">
+                <h3><i class="fas fa-chart-bar me-2"></i>Spieler-Statistiken</h3>
+            </div>
+            <table class="stats-table">
+                <thead>
+                    <tr>
+                        <th>Spieler</th>
+                        <th>K</th>
+                        <th>D</th>
+                        <th>A</th>
+                        <th>K/D</th>
+                        <th>Score</th>
+                        <th>MVP</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% 
+                    // Spieler nach Score sortieren
+                    const sortedPlayers = [...players].sort((a, b) => b.score - a.score);
+                    sortedPlayers.forEach(p => { 
+                        const kd = p.deaths > 0 ? (p.kills / p.deaths).toFixed(2) : p.kills.toFixed(2);
+                    %>
+                    <tr>
+                        <td>
+                            <div class="player-info">
+                                <div class="team-indicator team<%= p.team %>"></div>
+                                <span class="player-name"><%= p.nickname %></span>
+                                <% if (p.steam_id === match.team1_captain_steam_id || p.steam_id === match.team2_captain_steam_id) { %>
+                                <span class="captain-badge">C</span>
+                                <% } %>
+                            </div>
+                        </td>
+                        <td class="stat-kills"><%= p.kills %></td>
+                        <td class="stat-deaths"><%= p.deaths %></td>
+                        <td><%= p.assists %></td>
+                        <td><%= kd %></td>
+                        <td><%= p.score %></td>
+                        <td>
+                            <% if (p.mvps > 0) { %>
+                            <span class="mvp-badge">★ <%= p.mvps %></span>
+                            <% } else { %>
+                            -
+                            <% } %>
+                        </td>
+                    </tr>
+                    <% }); %>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Actions -->
+        <div class="actions">
+            <a href="/lobby" class="btn-action btn-primary">
+                <i class="fas fa-home"></i> Zurück zur Lobby
+            </a>
+            <a href="/history" class="btn-action btn-secondary">
+                <i class="fas fa-history"></i> Match-History
+            </a>
+        </div>
+    </div>
+
+    <script>
+        // Match-Dauer berechnen
+        const startedAt = '<%= match.started_at %>';
+        const finishedAt = '<%= match.finished_at %>';
+        
+        if (startedAt && finishedAt) {
+            const start = new Date(startedAt);
+            const end = new Date(finishedAt);
+            const diffMs = end - start;
+            const diffMins = Math.floor(diffMs / 60000);
+            const hours = Math.floor(diffMins / 60);
+            const mins = diffMins % 60;
+            
+            if (hours > 0) {
+                document.getElementById('duration').textContent = `${hours}h ${mins}m`;
+            } else {
+                document.getElementById('duration').textContent = `${mins} min`;
+            }
+        }
+    </script>
+</body>
+</html>

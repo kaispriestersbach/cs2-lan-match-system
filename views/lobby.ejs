@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lobby - CS2 LAN Match System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --dark-bg: #1a1a2e;
+            --darker-bg: #0f0f1a;
+            --card-bg: #16213e;
+            --accent: #e94560;
+            --accent-hover: #ff6b6b;
+            --success: #51cf66;
+            --warning: #ffd43b;
+            --text-primary: #ffffff;
+            --text-secondary: rgba(255, 255, 255, 0.7);
+            --text-muted: rgba(255, 255, 255, 0.4);
+            --border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--dark-bg);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--text-primary);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Navbar */
+        .navbar {
+            background: var(--card-bg) !important;
+            border-bottom: 1px solid var(--border-color);
+            padding: 0.75rem 1rem;
+            flex-shrink: 0;
+        }
+
+        .navbar-brand {
+            font-weight: 600;
+            color: var(--text-primary) !important;
+            font-size: 1.1rem;
+        }
+
+        .player-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .player-elo {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+
+        .player-status {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.85rem;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+        }
+
+        .status-dot.ready {
+            background: var(--warning);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .btn-logout {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 6px 16px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+
+        .btn-logout:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+        }
+
+        /* Main Layout */
+        .main-container {
+            flex: 1;
+            display: flex;
+            padding: 20px;
+            gap: 20px;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        /* Sidebar - Online Players */
+        .sidebar {
+            width: 280px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .card-header {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .card-header h3 {
+            margin: 0;
+            font-size: 0.9rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-header .badge {
+            background: var(--accent);
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-size: 0.75rem;
+        }
+
+        .card-body {
+            padding: 0;
+        }
+
+        /* Player List */
+        .player-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .player-item {
+            display: flex;
+            align-items: center;
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--border-color);
+            transition: background 0.2s;
+        }
+
+        .player-item:last-child {
+            border-bottom: none;
+        }
+
+        .player-item:hover {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .player-item .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 10px;
+            flex-shrink: 0;
+        }
+
+        .player-item .status-indicator.idle {
+            background: var(--success);
+        }
+
+        .player-item .status-indicator.ready {
+            background: var(--warning);
+        }
+
+        .player-item .status-indicator.in_match {
+            background: var(--accent);
+        }
+
+        .player-item .player-name {
+            flex: 1;
+            font-size: 0.9rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .player-item .player-elo-small {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-left: 10px;
+        }
+
+        .empty-list {
+            padding: 20px;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        /* Main Content - Chat & Queue */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            gap: 20px;
+        }
+
+        /* Queue Section */
+        .queue-section {
+            flex-shrink: 0;
+        }
+
+        .queue-card {
+            background: linear-gradient(135deg, var(--card-bg) 0%, rgba(102, 126, 234, 0.1) 100%);
+        }
+
+        .queue-status {
+            padding: 20px;
+            text-align: center;
+        }
+
+        .queue-count {
+            font-size: 3rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .queue-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        .queue-progress {
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            margin: 15px 20px;
+            overflow: hidden;
+        }
+
+        .queue-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
+        .btn-queue {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 0 0 12px 12px;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .btn-queue.join {
+            background: linear-gradient(135deg, #51cf66 0%, #40c057 100%);
+            color: white;
+        }
+
+        .btn-queue.join:hover {
+            background: linear-gradient(135deg, #40c057 0%, #37b24d 100%);
+        }
+
+        .btn-queue.leave {
+            background: linear-gradient(135deg, #ff6b6b 0%, #e94560 100%);
+            color: white;
+        }
+
+        .btn-queue.leave:hover {
+            background: linear-gradient(135deg, #e94560 0%, #c92a42 100%);
+        }
+
+        .btn-queue:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Chat Section */
+        .chat-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .chat-card {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 400px;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .chat-message {
+            display: flex;
+            gap: 10px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .chat-message.system {
+            background: rgba(102, 126, 234, 0.1);
+            justify-content: center;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-style: italic;
+        }
+
+        .chat-message.match_start {
+            background: rgba(81, 207, 102, 0.15);
+            justify-content: center;
+            color: var(--success);
+            font-weight: 500;
+        }
+
+        .chat-message .msg-author {
+            font-weight: 600;
+            color: var(--accent);
+            white-space: nowrap;
+        }
+
+        .chat-message .msg-elo {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-left: 5px;
+        }
+
+        .chat-message .msg-text {
+            flex: 1;
+            word-break: break-word;
+            color: var(--text-secondary);
+        }
+
+        .chat-message .msg-time {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        .chat-input-container {
+            padding: 15px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px 15px;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .chat-input:focus {
+            border-color: var(--accent);
+        }
+
+        .chat-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .btn-send {
+            background: var(--accent);
+            border: none;
+            border-radius: 8px;
+            padding: 12px 20px;
+            color: white;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-send:hover {
+            background: var(--accent-hover);
+        }
+
+        /* Connection Status */
+        .connection-status {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            z-index: 1000;
+            transition: all 0.3s;
+        }
+
+        .connection-status.connected {
+            background: rgba(81, 207, 102, 0.2);
+            color: var(--success);
+        }
+
+        .connection-status.disconnected {
+            background: rgba(233, 69, 96, 0.2);
+            color: var(--accent);
+        }
+
+        .connection-status.connecting {
+            background: rgba(255, 212, 59, 0.2);
+            color: var(--warning);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .main-container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                flex-direction: row;
+            }
+
+            .sidebar .card {
+                flex: 1;
+            }
+
+            .player-list {
+                max-height: 150px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-crosshairs me-2"></i>CS2 LAN Match
+            </a>
+
+            <div class="player-info">
+                <div class="player-status">
+                    <span class="status-dot" id="playerStatusDot"></span>
+                    <span id="playerStatusText">Online</span>
+                </div>
+                <span><i class="fas fa-user me-1"></i><span id="playerNickname"><%= player.nickname %></span></span>
+                <span class="player-elo"><i class="fas fa-trophy me-1"></i><span id="playerElo"><%= player.elo %></span> ELO</span>
+                <form action="/auth/logout" method="POST" style="margin: 0;">
+                    <button type="submit" class="btn-logout">
+                        <i class="fas fa-sign-out-alt me-1"></i>Logout
+                    </button>
+                </form>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="main-container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <!-- Online Players -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-users"></i> Online</h3>
+                    <span class="badge" id="onlineCount">0</span>
+                </div>
+                <div class="card-body">
+                    <div class="player-list" id="onlinePlayersList">
+                        <div class="empty-list">Keine Spieler online</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Queue Players -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-clock"></i> In Queue</h3>
+                    <span class="badge" id="queueBadge">0/10</span>
+                </div>
+                <div class="card-body">
+                    <div class="player-list" id="queuePlayersList">
+                        <div class="empty-list">Queue ist leer</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Queue Section -->
+            <div class="queue-section">
+                <div class="card queue-card">
+                    <div class="queue-status">
+                        <div class="queue-count" id="queueCount">0</div>
+                        <div class="queue-label">Spieler in der Queue</div>
+                    </div>
+                    <div class="queue-progress">
+                        <div class="queue-progress-bar" id="queueProgressBar" style="width: 0%"></div>
+                    </div>
+                    <button class="btn-queue join" id="queueButton" onclick="toggleQueue()">
+                        <i class="fas fa-play me-2"></i>Queue beitreten
+                    </button>
+                </div>
+            </div>
+
+            <!-- Chat Section -->
+            <div class="chat-section">
+                <div class="card chat-card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-comments"></i> Lobby Chat</h3>
+                    </div>
+                    <div class="chat-messages" id="chatMessages">
+                        <!-- Messages will be inserted here -->
+                    </div>
+                    <div class="chat-input-container">
+                        <input type="text" 
+                               class="chat-input" 
+                               id="chatInput" 
+                               placeholder="Nachricht eingeben..." 
+                               maxlength="500"
+                               autocomplete="off">
+                        <button class="btn-send" onclick="sendMessage()">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Connection Status -->
+    <div class="connection-status connecting" id="connectionStatus">
+        <i class="fas fa-circle-notch fa-spin"></i>
+        <span>Verbinde...</span>
+    </div>
+
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script>
+        // Spieler-Daten aus Server
+        const currentPlayer = {
+            steam_id: '<%= player.steam_id %>',
+            nickname: '<%= player.nickname %>',
+            elo: <%= player.elo %>,
+            status: '<%= player.status %>'
+        };
+
+        // State
+        let socket = null;
+        let isInQueue = false;
+        let onlinePlayers = [];
+        let queuePlayers = [];
+
+        // DOM Elements
+        const connectionStatus = document.getElementById('connectionStatus');
+        const chatMessages = document.getElementById('chatMessages');
+        const chatInput = document.getElementById('chatInput');
+        const queueButton = document.getElementById('queueButton');
+        const queueCount = document.getElementById('queueCount');
+        const queueProgressBar = document.getElementById('queueProgressBar');
+        const queueBadge = document.getElementById('queueBadge');
+        const onlineCount = document.getElementById('onlineCount');
+        const onlinePlayersList = document.getElementById('onlinePlayersList');
+        const queuePlayersList = document.getElementById('queuePlayersList');
+        const playerStatusDot = document.getElementById('playerStatusDot');
+        const playerStatusText = document.getElementById('playerStatusText');
+
+        // WebSocket initialisieren
+        function initSocket() {
+            socket = io({
+                reconnection: true,
+                reconnectionDelay: 1000,
+                reconnectionAttempts: 10
+            });
+
+            // Verbindung hergestellt
+            socket.on('connect', () => {
+                console.log('WebSocket verbunden');
+                updateConnectionStatus('connecting');
+                
+                // Authentifizieren
+                socket.emit('auth', { steamId: currentPlayer.steam_id });
+            });
+
+            // Authentifizierung erfolgreich
+            socket.on('auth:success', (data) => {
+                console.log('Authentifiziert:', data);
+                updateConnectionStatus('connected');
+                
+                // Status aktualisieren
+                if (data.player.status === 'ready') {
+                    isInQueue = true;
+                    updateQueueButton();
+                }
+            });
+
+            // Authentifizierungsfehler
+            socket.on('auth:error', (data) => {
+                console.error('Auth-Fehler:', data.error);
+                alert('Authentifizierungsfehler: ' + data.error);
+                window.location.href = '/login';
+            });
+
+            // Lobby Update
+            socket.on('lobby:update', (data) => {
+                onlinePlayers = data.online || [];
+                queuePlayers = data.queue || [];
+                
+                updateOnlinePlayersList();
+                updateQueuePlayersList();
+                updateQueueDisplay();
+            });
+
+            // Chat-Historie
+            socket.on('chat:history', (data) => {
+                chatMessages.innerHTML = '';
+                data.messages.forEach(msg => addChatMessage(msg));
+                scrollChatToBottom();
+            });
+
+            // Neue Chat-Nachricht
+            socket.on('chat:message', (msg) => {
+                addChatMessage(msg);
+                scrollChatToBottom();
+            });
+
+            // Queue Status Update
+            socket.on('queue:status', (data) => {
+                isInQueue = data.inQueue;
+                updateQueueButton();
+                updatePlayerStatus(isInQueue ? 'ready' : 'idle');
+            });
+
+            // Verbindung getrennt
+            socket.on('disconnect', () => {
+                console.log('WebSocket getrennt');
+                updateConnectionStatus('disconnected');
+            });
+
+            // Verbindungsfehler
+            socket.on('connect_error', (err) => {
+                console.error('Verbindungsfehler:', err);
+                updateConnectionStatus('disconnected');
+            });
+
+            // Heartbeat alle 30 Sekunden
+            setInterval(() => {
+                if (socket && socket.connected) {
+                    socket.emit('heartbeat');
+                }
+            }, 30000);
+        }
+
+        // Connection Status aktualisieren
+        function updateConnectionStatus(status) {
+            connectionStatus.className = 'connection-status ' + status;
+            
+            if (status === 'connected') {
+                connectionStatus.innerHTML = '<i class="fas fa-check-circle"></i><span>Verbunden</span>';
+                // Nach 3 Sekunden ausblenden
+                setTimeout(() => {
+                    connectionStatus.style.opacity = '0';
+                }, 3000);
+            } else if (status === 'disconnected') {
+                connectionStatus.innerHTML = '<i class="fas fa-exclamation-circle"></i><span>Verbindung verloren</span>';
+                connectionStatus.style.opacity = '1';
+            } else {
+                connectionStatus.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i><span>Verbinde...</span>';
+                connectionStatus.style.opacity = '1';
+            }
+        }
+
+        // Online-Spieler Liste aktualisieren
+        function updateOnlinePlayersList() {
+            onlineCount.textContent = onlinePlayers.length;
+            
+            if (onlinePlayers.length === 0) {
+                onlinePlayersList.innerHTML = '<div class="empty-list">Keine Spieler online</div>';
+                return;
+            }
+
+            onlinePlayersList.innerHTML = onlinePlayers.map(player => `
+                <div class="player-item">
+                    <div class="status-indicator ${player.status}"></div>
+                    <span class="player-name">${escapeHtml(player.nickname)}</span>
+                    <span class="player-elo-small">${player.elo}</span>
+                </div>
+            `).join('');
+        }
+
+        // Queue-Spieler Liste aktualisieren
+        function updateQueuePlayersList() {
+            queueBadge.textContent = `${queuePlayers.length}/10`;
+            
+            if (queuePlayers.length === 0) {
+                queuePlayersList.innerHTML = '<div class="empty-list">Queue ist leer</div>';
+                return;
+            }
+
+            queuePlayersList.innerHTML = queuePlayers.map(player => `
+                <div class="player-item">
+                    <div class="status-indicator ready"></div>
+                    <span class="player-name">${escapeHtml(player.nickname)}</span>
+                    <span class="player-elo-small">${player.elo}</span>
+                </div>
+            `).join('');
+        }
+
+        // Queue-Anzeige aktualisieren
+        function updateQueueDisplay() {
+            const count = queuePlayers.length;
+            queueCount.textContent = count;
+            queueProgressBar.style.width = `${(count / 10) * 100}%`;
+        }
+
+        // Queue Button aktualisieren
+        function updateQueueButton() {
+            if (isInQueue) {
+                queueButton.className = 'btn-queue leave';
+                queueButton.innerHTML = '<i class="fas fa-times me-2"></i>Queue verlassen';
+            } else {
+                queueButton.className = 'btn-queue join';
+                queueButton.innerHTML = '<i class="fas fa-play me-2"></i>Queue beitreten';
+            }
+        }
+
+        // Player Status aktualisieren
+        function updatePlayerStatus(status) {
+            currentPlayer.status = status;
+            
+            if (status === 'ready') {
+                playerStatusDot.className = 'status-dot ready';
+                playerStatusText.textContent = 'In Queue';
+            } else {
+                playerStatusDot.className = 'status-dot';
+                playerStatusText.textContent = 'Online';
+            }
+        }
+
+        // Queue toggle
+        function toggleQueue() {
+            socket.emit('queue:toggle');
+        }
+
+        // Chat-Nachricht hinzufügen
+        function addChatMessage(msg) {
+            const div = document.createElement('div');
+            div.className = 'chat-message ' + (msg.message_type || 'chat');
+            
+            if (msg.message_type === 'system' || msg.message_type === 'match_start') {
+                div.innerHTML = `<span class="msg-text">${escapeHtml(msg.message)}</span>`;
+            } else {
+                const time = new Date(msg.created_at).toLocaleTimeString('de-DE', { 
+                    hour: '2-digit', 
+                    minute: '2-digit' 
+                });
+                
+                div.innerHTML = `
+                    <span class="msg-author">${escapeHtml(msg.nickname)}</span>
+                    ${msg.elo ? `<span class="msg-elo">[${msg.elo}]</span>` : ''}
+                    <span class="msg-text">${escapeHtml(msg.message)}</span>
+                    <span class="msg-time">${time}</span>
+                `;
+            }
+            
+            chatMessages.appendChild(div);
+        }
+
+        // Chat nach unten scrollen
+        function scrollChatToBottom() {
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Nachricht senden
+        function sendMessage() {
+            const message = chatInput.value.trim();
+            if (!message) return;
+            
+            socket.emit('chat:send', { message });
+            chatInput.value = '';
+        }
+
+        // HTML escapen
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Event Listener
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        // Initialisierung
+        document.addEventListener('DOMContentLoaded', () => {
+            initSocket();
+        });
+    </script>
+</body>
+</html>

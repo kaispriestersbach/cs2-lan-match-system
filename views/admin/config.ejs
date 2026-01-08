@@ -1,0 +1,212 @@
+<!-- Admin Config -->
+<div class="page-header">
+    <h1><i class="fas fa-cog me-2"></i>System-Konfiguration</h1>
+</div>
+
+<% if (typeof message !== 'undefined' && message) { %>
+<div class="alert alert-<%= messageType || 'success' %>">
+    <i class="fas fa-<%= messageType === 'danger' ? 'exclamation-circle' : 'check-circle' %>"></i>
+    <%= message %>
+</div>
+<% } %>
+
+<form action="/admin/config/save" method="POST">
+    <!-- Queue Settings -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h3><i class="fas fa-users"></i> Queue-Einstellungen</h3>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label>Queue-Größe</label>
+                        <input type="number" name="queue_size" class="form-control" 
+                               value="<%= config.queue_size || 10 %>" min="2" max="20">
+                        <small class="text-muted">Anzahl Spieler für ein Match</small>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label>Auto-Queue aktivieren</label>
+                        <select name="auto_queue" class="form-control">
+                            <option value="1" <%= config.auto_queue === '1' ? 'selected' : '' %>>Ja</option>
+                            <option value="0" <%= config.auto_queue === '0' ? 'selected' : '' %>>Nein</option>
+                        </select>
+                        <small class="text-muted">Match automatisch starten wenn Queue voll</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Draft Settings -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h3><i class="fas fa-hand-pointer"></i> Draft-Einstellungen</h3>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label>Pick-Timeout (Sekunden)</label>
+                        <input type="number" name="pick_timeout" class="form-control" 
+                               value="<%= config.pick_timeout || 30 %>" min="10" max="120">
+                        <small class="text-muted">Zeit pro Pick im Draft</small>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label>Auto-Pick bei Timeout</label>
+                        <select name="auto_pick_enabled" class="form-control">
+                            <option value="1" <%= config.auto_pick_enabled === '1' ? 'selected' : '' %>>Ja</option>
+                            <option value="0" <%= config.auto_pick_enabled === '0' ? 'selected' : '' %>>Nein</option>
+                        </select>
+                        <small class="text-muted">Automatisch zufälligen Spieler wählen</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Veto Settings -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h3><i class="fas fa-ban"></i> Veto-Einstellungen</h3>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label>Veto-Timeout (Sekunden)</label>
+                        <input type="number" name="veto_timeout" class="form-control" 
+                               value="<%= config.veto_timeout || 30 %>" min="10" max="120">
+                        <small class="text-muted">Zeit pro Ban/Pick im Veto</small>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label>Auto-Ban bei Timeout</label>
+                        <select name="auto_ban_enabled" class="form-control">
+                            <option value="1" <%= config.auto_ban_enabled === '1' ? 'selected' : '' %>>Ja</option>
+                            <option value="0" <%= config.auto_ban_enabled === '0' ? 'selected' : '' %>>Nein</option>
+                        </select>
+                        <small class="text-muted">Automatisch zufällige Map bannen</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ELO Settings -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h3><i class="fas fa-trophy"></i> ELO-Einstellungen</h3>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label>Start-ELO</label>
+                        <input type="number" name="default_elo" class="form-control" 
+                               value="<%= config.default_elo || 1000 %>" min="500" max="2000">
+                        <small class="text-muted">ELO für neue Spieler</small>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label>K-Faktor</label>
+                        <input type="number" name="elo_k_factor" class="form-control" 
+                               value="<%= config.elo_k_factor || 32 %>" min="10" max="50">
+                        <small class="text-muted">Volatilität der ELO-Änderungen</small>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label>Minimum ELO</label>
+                        <input type="number" name="min_elo" class="form-control" 
+                               value="<%= config.min_elo || 100 %>" min="0" max="500">
+                        <small class="text-muted">ELO kann nicht unter diesen Wert fallen</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Match Settings -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h3><i class="fas fa-gamepad"></i> Match-Einstellungen</h3>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label>Warmup-Zeit (Sekunden)</label>
+                        <input type="number" name="warmup_time" class="form-control" 
+                               value="<%= config.warmup_time || 300 %>" min="60" max="600">
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label>Max Runden</label>
+                        <input type="number" name="max_rounds" class="form-control" 
+                               value="<%= config.max_rounds || 24 %>" min="15" max="30">
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label>Overtime aktivieren</label>
+                        <select name="overtime_enabled" class="form-control">
+                            <option value="1" <%= config.overtime_enabled !== '0' ? 'selected' : '' %>>Ja</option>
+                            <option value="0" <%= config.overtime_enabled === '0' ? 'selected' : '' %>>Nein</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label>Overtime Max Runden</label>
+                        <input type="number" name="overtime_max_rounds" class="form-control" 
+                               value="<%= config.overtime_max_rounds || 6 %>" min="3" max="10">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Steam Settings -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h3><i class="fab fa-steam"></i> Steam-Einstellungen</h3>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label>Steam API Key</label>
+                <input type="text" name="steam_api_key" class="form-control" 
+                       value="<%= config.steam_api_key || '' %>" 
+                       placeholder="Für Steam-Authentifizierung (optional)">
+                <small class="text-muted">
+                    API-Key von <a href="https://steamcommunity.com/dev/apikey" target="_blank">steamcommunity.com</a>
+                </small>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-end gap-2">
+        <button type="button" class="btn btn-secondary" onclick="resetConfig()">
+            <i class="fas fa-undo"></i> Zurücksetzen
+        </button>
+        <button type="submit" class="btn btn-primary">
+            <i class="fas fa-save"></i> Speichern
+        </button>
+    </div>
+</form>
+
+<script>
+function resetConfig() {
+    if (!confirm('Alle Einstellungen auf Standardwerte zurücksetzen?')) return;
+    window.location.href = '/admin/config/reset';
+}
+</script>
