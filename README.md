@@ -6,6 +6,10 @@ Ein vollständiges Match-Management-System für Counter-Strike 2 LAN-Partys mit 
 ![License](https://img.shields.io/badge/License-MIT-blue)
 ![CS2](https://img.shields.io/badge/Game-Counter--Strike%202-orange)
 
+> **Fork von [cs2-rcon-panel](https://github.com/shobhit-pathak/cs2-rcon-panel)** von [@shobhit-pathak](https://github.com/shobhit-pathak)
+> 
+> Dieses Projekt erweitert das ursprüngliche RCON-Panel um Queue-System, Team-Draft, Map-Veto, ELO-Ranking und ein vollständiges Match-Management für LAN-Partys.
+
 ## Features
 
 - **Queue-System** - 10 Spieler queuen, Match startet automatisch
@@ -264,6 +268,11 @@ CMD ["node", "app.js"]
 ## Lizenz
 
 MIT License - siehe [LICENSE](LICENSE)
+
+## Credits
+
+- **Original-Projekt:** [cs2-rcon-panel](https://github.com/shobhit-pathak/cs2-rcon-panel) von [@shobhit-pathak](https://github.com/shobhit-pathak)
+- **Erweiterungen:** Queue-System, Team-Draft, Map-Veto, ELO-Ranking, Match-History, Admin-Panel
 
 ## Beitragen
 
