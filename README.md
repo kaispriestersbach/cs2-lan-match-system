@@ -53,7 +53,7 @@ Ein vollständiges Match-Management-System für Counter-Strike 2 LAN-Partys mit 
 
 ```bash
 # Repository klonen
-git clone https://github.com/YOUR_USERNAME/cs2-lan-match-system.git
+git clone https://github.com/kaispriestersbach/cs2-lan-match-system.git
 cd cs2-lan-match-system
 
 # Dependencies installieren
@@ -69,7 +69,7 @@ npm start
 
 - URL: `/admin/login`
 - Benutzer: `admin`
-- Passwort: `lanparty2024`
+- Passwort: `lanparty2026`
 
 ## Konfiguration
 
@@ -285,4 +285,4 @@ Pull Requests sind willkommen! Für größere Änderungen bitte zuerst ein Issue
 
 ---
 
-Made with ❤️ for LAN-Partys
+Made with ❤️ for LAN-Partys by Kai Spriestersbach and Claude Code
